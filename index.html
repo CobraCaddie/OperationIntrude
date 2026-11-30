@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stealth Game - Demo</title>
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}body{display:flex;align-items:center;justify-content:center}canvas{display:block;image-rendering:-moz-crisp-edges;image-rendering:crisp-edges;image-rendering:pixelated;outline:none}</style>
+</head>
+<body>
+<canvas id="game" tabindex="0"></canvas>
+<script type="module">
+window.__DEMO = true; // the demo: no editors, no debug tools, no PLAYER 98 / THE LAST BOSS
+// assets/assets.pak (the packed assets, see ASSETS.md) is used when it is there; otherwise the loose files of the assets folder are
+try {
+  const r = await fetch('assets/assets.pak');
+  if (r.ok) {
+    const b = new Uint8Array(await r.arrayBuffer());
+    let x = 1592598103 >>> 0;
+    for (let i = 0; i < b.length; i++) { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; b[i] ^= x & 255; }
+    const u = new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+    const hl = new DataView(u.buffer).getUint32(0), H = JSON.parse(new TextDecoder().decode(u.subarray(4, 4 + hl)));
+    const mt = { png: 'image/png', gif: 'image/gif', jpg: 'image/jpeg', jpeg: 'image/jpeg', wav: 'audio/wav' }, a = {}, d = {};
+    let p = 4 + hl;
+    for (const [n, len] of H) {
+      const c = u.subarray(p, p += len), e = n.split('.').pop();
+      if (n.endsWith('.json')) d[n] = JSON.parse(new TextDecoder().decode(c));
+      else a[n] = mt[e] ? URL.createObjectURL(new Blob([c], { type: mt[e] })) : 'data:application/octet-stream;base64,' + btoa(String.fromCharCode.apply(null, c));
+    }
+    window.__BUILD = { assets: a, data: d, reserve: 0, gutter: 0 };
+  }
+} catch { /* no pak: loose files */ }
+await import('./src/main.js');
+</script>
+</body>
+</html>
