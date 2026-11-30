@@ -1,0 +1,11 @@
+{
+  "shared": {
+    "i-m-getting-sleepy": { "label": "I'M GETTING SLEEPY!!", "lines": ["I'M GETTING SLEEPY!!","",""] },
+    "i-feel-asleep": { "label": "I FEEL ASLEEP!!", "lines": ["I FEEL ASLEEP!!","",""] },
+    "ok-your-turn": { "label": "OK, YOUR TURN!!", "lines": ["OK, YOUR TURN!!","",""] },
+    "that-was-a-close": { "label": "THAT WAS A CLOSE", "lines": ["THAT WAS A CLOSE","CALL!",""] },
+    "i-have-located": { "label": "I have located", "lines": ["I have located","some rations.",""] },
+    "plastic": { "label": "plastic", "lines": ["I have located some","plastic explosive.",""] },
+    "ammo": { "label": "ammo", "lines": ["I HAVE LOCATED","THE AMMUNITION.",""] }
+  }
+}

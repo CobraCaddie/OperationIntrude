@@ -1,0 +1,68 @@
+{
+  "calls": {
+    "operation-intrude-n313": { "who": "B", "label": "B: OPERATION INTRUDE N313.", "pages": [
+      "BIG BOSS SPEAKING\nOPERATION INTRUDE N313.",
+      "YOU ARE TO INFILTRATE\nTHE ENEMY FORTRESS\n\"OUTER HEAVEN\" THEN\nDESTROY THEIR FINAL\nWEAPON METAL GEAR.",
+      "FIRST,ATTEMPT TO CONTACT\nMISSING OUR \"GREY FOX.\"\nTHEN TRY TO FIND\nTHE METAL GEAR.",
+      "USE FREQUENCY 12085\nFOR ALL COMMUNICATION\nWITH ME.\nOVER."
+    ] },
+    "you-can-change-floors": { "who": "B", "label": "B: YOU CAN CHANGE FLOORS USING THE ELEVATOR", "pages": [
+      "BIG BOSS HERE.\nYOU CAN CHANGE FLOORS\nUSING THE ELEVATOR.",
+      "REMEMBER THE LOCATION\nOF ELEVATORS.\nOVER."
+    ] },
+    "steal-weapons-and-equipment": { "who": "B", "label": "B: STEAL WEAPONS AND EQUIPMENT FROM ENEMY M", "pages": [
+      "BIG BOSS HERE.\nSTEAL WEAPONS AND\nEQUIPMENT FROM ENEMY\nMUNITIONS CARRIERS.",
+      "STEAL AMMUNITION FROM\nENEMY GUARDS.",
+      "YOU NEED THE RIGHT CARDS\nTO OPEN ENEMY DOORS.\nSEARCH FOR THE CARDS.\nOVER."
+    ] },
+    "your-mission-is-to": { "who": "B", "label": "B: YOUR MISSION IS TO INFILTRATE!", "pages": [
+      "BIG BOSS HERE.\nYOUR MISSION IS\nTO INFILTRATE!",
+      "BE CAREFUL NOT TO LET\nENEMY DETECT YOU."
+    ] },
+    "land-mine-you-need": { "who": "B", "label": "B: LAND MINE? YOU NEED TO KNOW HOW TO USE T", "pages": [
+      "BIG BOSS HERE.\nLAND MINE?\nYOU NEED TO KNOW HOW TO\nUSE THEM!\nOVER"
+    ] },
+    "a-hand-gun-that": { "who": "B", "label": "B: A HAND GUN? THAT IS A BERRETA M92F.", "pages": [
+      "BIG BOSS HERE.\nA HAND GUN?\nTHAT IS A BERRETA M92F.",
+      "YOU NEED TO KNOW HOW TO\nUSE IT!\nLOOK FOR AMMUNITION.\nDON'T WASTE BULLETS!\nOVER."
+    ] },
+    "gas-mask-use-it": { "who": "B", "label": "B: GAS MASK? USE IT IN GAS-FILLED AREAS. OV", "pages": [
+      "BIG BOSS HERE.\nGAS MASK?\nUSE IT IN GAS-FILLED\nAREAS.\nOVER."
+    ] },
+    "a-card-that-card": { "who": "B", "label": "B: A CARD? THAT CARD WILL OPEN A DOOR.", "pages": [
+      "BIG BOSS HERE.\nA CARD?\nTHAT CARD WILL OPEN\nA DOOR.",
+      "BE CAREFUL.\nYOU NEED THE RIGHT\nNUMBER CARD FOR THE DOOR\nYOU WANT.\nOVER."
+    ] },
+    "binoculars-use-them-to": { "who": "B", "label": "B: BINOCULARS? USE THEM TO LOOK AROUND YOU.", "pages": [
+      "BIG BOSS HERE.\nBINOCULARS?\nUSE THEM TO LOOK\nAROUND YOU.",
+      "YOU CAN CHECK DISTANT\nTOPOGRAPHY AND ENEMY\nPOSITIONS.",
+      "REMEMBER TO USE YOUR\nBIONOCULARS AT ALL\nTIMES.\nOVER."
+    ] },
+    "rations-careful-those-are-em": { "who": "B", "label": "B: RATIONS? CAREFUL.THOSE ARE EMERGENCY FOO", "pages": [
+      "BIG BOSS HERE.\nRATIONS?\nCAREFUL.THOSE ARE\nEMERGENCY FOOD SUPPLIES.",
+      "DON'T EAT THEM NOW.\nSAVE THEM.\nOVER."
+    ] },
+    "this-is-schneider-resistance": { "who": "S", "label": "THIS IS SCHNEIDER, RESISTANCE LEADER.", "pages": [
+      "THIS IS SCHNEIDER,\nRESISTANCE LEADER.",
+      "I WILL BRIEF YOU ON\nTHE INTERIOR OF THE\nENEMY FORTRESS.",
+      "CONTACT ME ON FREQUENCY\n12079.\nOVER."
+    ] },
+    "the-resistance-fighters-are-": { "who": "B", "label": "THE RESISTANCE FIGHTERS ARE WAITING TO H", "pages": [
+      "BIG BOSS HERE.\nTHE RESISTANCE FIGHTERS\nARE WAITING TO HEAR\nFROM YOU.",
+      "CONTACT THEM BY RADIO.\nOVER."
+    ] },
+    "the-amount-of-ammunition-you": { "who": "B", "label": "THE AMOUNT OF AMMUNITION YOU CAN CARRY I", "pages": [
+      "BIG BOSS HERE.\nTHE AMOUNT OF AMMUNITION\nYOU CAN CARRY IS\nLIMITED. BE CAREFUL!\nOVER."
+    ] },
+    "plastic-explosive-you-can-us": { "who": "B", "label": "PLASTIC EXPLOSIVE? YOU CAN USE IT ANYWHE", "pages": [
+      "BIG BOSS HERE.\nPLASTIC EXPLOSIVE?\nYOU CAN USE IT ANYWHERE\nYOU LIKE.\nOVER."
+    ] },
+    "sorry-but-i-don-t-know-the-l": { "who": "S", "label": "SORRY, BUT I DON'T KNOW THE LOCATION OF", "pages": [
+      "SCHNEIDER HERE\nSORRY, BUT I DON'T KNOW\nTHE LOCATION OF THE\nHIDDEN CELL ROOM.\nOVER."
+    ] },
+    "recapture-the-weapons-and-eq": { "who": "B", "label": "RECAPTURE THE WEAPONS AND EQUIPMENT STOL", "pages": [
+      "BIG BOSS HERE.\nRECAPTURE THE WEAPONS\nAND EQUIPMENT STOLEN\nFROM YOU BY THE ENEMY,\nTHEN ESCAPE!",
+      "THEY ARE HIDDEN IN ONE\nOF THE ROOMS.\nOVER."
+    ] }
+  }
+}

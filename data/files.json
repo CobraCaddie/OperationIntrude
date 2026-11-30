@@ -1,0 +1,9 @@
+{
+ "variants": [
+  "collision/room_1_normal.json",
+  "enemies/room_1_normal.json",
+  "items/room_1_normal.json",
+  "rooms/room_1_normal.json"
+ ],
+ "mp3": []
+}

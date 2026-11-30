@@ -1,0 +1,19 @@
+{
+  "truck": {
+    "move": [
+      "UH - OH!",
+      "THE TRUCK HAVE",
+      "STARTED TO MOVE!"
+    ],
+    "capture1": [
+      "DON'T MOVE.",
+      "",
+      ""
+    ],
+    "capture2": [
+      "YOU'RE UNDER ARREST!",
+      "",
+      ""
+    ]
+  }
+}
