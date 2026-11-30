@@ -5,5 +5,16 @@
   "items/room_1_normal.json",
   "rooms/room_1_normal.json"
  ],
- "mp3": []
+ "mp3": [],
+ "data": [
+  "data/animations/all.json",
+  "data/map/all.json",
+  "data/music/all.json",
+  "data/palettes/guard.json",
+  "data/palettes/player.json",
+  "data/text/calls.json",
+  "data/text/new.json",
+  "data/text/shared.json",
+  "data/text/truck.json"
+ ]
 }
