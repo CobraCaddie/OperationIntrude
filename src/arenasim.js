@@ -1,0 +1,263 @@
+// ---------------------------------------------------------------------------
+// ARENA simulation. PURE (no DOM): runs in node (tools/test-arena-sim.mjs) and in the game (src/arenagame.js draws it and sends it over the net).
+//
+// Every computer runs ITS OWN fighters (`owned`: the person at this keyboard, and - on player 1's computer - the bots) and is shown the
+// others as they are told ('ps' positions). Who works out a hit? The VICTIM's computer: the attacker's side sees a punch / bullet land on
+// a body it can see and sends 'hit'; the owner of the victim lets the match (src/arena.js) decide (armour first, safe time, death ...).
+// So `step()` returns EVENTS ({ k, ... }) that the game sends or plays; nothing here knows about the network.
+//
+//   events:  punch | shot | mine | blast | door | take | back | hurt | kill | respawn | pickup(sfx) | hit (aimed at a body that is not mine)
+// ---------------------------------------------------------------------------
+import { ArenaMatch, ArenaPickups, ARENA, pickRespawn, startSpawns } from './arena.js';
+import { Fighter, stepBullet } from './arenafighter.js';
+import { ArenaLevel, Nav } from './arenanav.js';
+import { rectsOverlap } from './util.js';
+
+export const TRANSITION_TICKS = 0; // ARENA: room changes are instant for every person and bot (no black screen). Set a number of ticks here to bring the black screen back (the main game uses 30)
+export const DEATH_START = 130; // a dead body starts at the fall pictures (the turning round is skipped: the respawn comes after 150 ticks)
+const MINE_SIZE = 8;
+const BLAST_TICKS = 22;
+const PICKUP_W = 16;
+
+export class ArenaSim {
+  // opts: { levelData, ids: [...], owned: [ids simulated here], bots: { id: Bot }, solo, nav? }
+  constructor({ levelData, ids, owned, bots = {}, solo = ids.length === 1, nav = null }) {
+    this.level = new ArenaLevel(levelData);
+    this.nav = nav || new Nav(this.level);
+    this.ids = ids.slice().sort((a, b) => a - b);
+    this.owned = new Set(owned);
+    this.bots = bots; // id -> Bot (owned)
+    this.tick = 0;
+    this.match = new ArenaMatch({ ids: this.ids, solo });
+    this.pickups = new ArenaPickups(this.level.pickups);
+    this.mines = [];
+    this.mineSeq = 0;
+    this.bullets = [];
+    this.blasts = [];
+    this.trans = new Map(); // owned person -> ticks of black screen left
+    this.lock = new Map(); // id -> true while standing on the warp he just came through
+    this.events = [];
+    this.dirty = new Set(); // owned ids whose numbers (health, ammo ...) changed: the game tells the others
+    this.fighters = new Map();
+    const spawns = this.level.spawns;
+    const st = startSpawns(spawns, this.ids);
+    for (const id of this.ids) {
+      const s = spawns[st[id]];
+      this.fighters.set(id, new Fighter(id, s.room, s.x, s.y));
+    }
+    for (const id of this.ids) this.dirty.add(id);
+  }
+
+  f(id) { return this.fighters.get(id); }
+  st(id) { return this.match.players[id]; }
+  isOwned(id) { return this.owned.has(id); }
+  emit(e) { this.events.push(e); }
+  take() { const e = this.events; this.events = []; return e; }
+
+  // ---- one tick -------------------------------------------------------------------------------------------
+  // inputs: Map id -> { dir, punch, shoot, equip } for the owned PEOPLE; the bots think for themselves
+  step(inputs = new Map()) {
+    this.tick++;
+    const now = this.tick;
+    for (const i of this.pickups.tick(now)) this.emit({ k: 'back', i });
+    this.blasts = this.blasts.filter((b) => ++b.t < b.len);
+    for (const id of this.ids) {
+      if (!this.isOwned(id)) continue;
+      const f = this.f(id), s = this.st(id);
+      if (s.out) { f.dead = true; continue; }
+      if (!s.alive) { // dead: the fall pictures, then the respawn
+        f.dead = true;
+        f.deadT++;
+        if (this.match.respawnDue(id, now)) this.respawn(id);
+        continue;
+      }
+      f.tr = this.trans.get(id) > 0;
+      if (f.tr) { this.trans.set(id, this.trans.get(id) - 1); continue; } // black screen: nothing moves, nobody can hurt you
+      const input = this.bots[id] ? this.bots[id].think(this) : inputs.get(id) || {};
+      const have = { pistol: s.weapons.includes('pistol'), mine: s.weapons.includes('mine') };
+      const ev = f.step(f.room ? this.level.room(f.room).collision : null, input, have, s.ammo, s.mines);
+      if (ev.punchStart) this.emit({ k: 'punch', id });
+      if (ev.shot) this.fire(id, ev.shot);
+      if (ev.mine) this.layMine(id, ev.mine);
+      if (ev.empty) this.emit({ k: 'empty', id, what: ev.empty });
+      this.after(id);
+    }
+    this.updateBullets();
+    return this.take();
+  }
+
+  // everything that follows a body's move: doors, warps, pickups, mines, a punch landing
+  after(id) {
+    const f = this.f(id), room = this.level.room(f.room);
+    for (const d of this.level.touchDoors(room, f.x, f.y)) this.emit({ k: 'door', uid: d.uid });
+    const w = this.level.touchedWarp(room, f.x, f.y);
+    if (!w) this.lock.set(id, false);
+    else if (!this.lock.get(id)) {
+      this.lock.set(id, true);
+      const a = this.level.arrival(w, f.x, f.y);
+      this.moveTo(id, a.room, a.x, a.y);
+      if (TRANSITION_TICKS > 0) this.trans.set(id, TRANSITION_TICKS); // (ARENA: 0 = instant, for everybody)
+      this.emit({ k: 'room', id, room: a.room });
+      return;
+    }
+    this.collectNear(id);
+    this.mineCheck(id);
+    if (f.punchActiveNow()) this.punchHits(id);
+  }
+
+  moveTo(id, room, x, y) {
+    const f = this.f(id);
+    f.room = room; f.x = x; f.y = y;
+  }
+
+  // ---- pickups --------------------------------------------------------------------------------------------
+  pickupBox(it) { return [it.x - PICKUP_W / 2, it.y + 4 - 16, it.x + PICKUP_W / 2, it.y + 4 + 8]; }
+  collectNear(id) {
+    const f = this.f(id);
+    const box = f.hurtBox();
+    for (const it of this.pickups.inRoom(f.room)) {
+      if (!rectsOverlap(box, this.pickupBox(it))) continue;
+      if (!this.match.canCollect(id, it.id)) continue; // (full: it stays on the floor)
+      if (!this.pickups.take(it.i, this.tick)) continue;
+      this.match.collect(id, it.id);
+      this.dirty.add(id);
+      this.emit({ k: 'take', i: it.i, id, what: it.id });
+    }
+  }
+  remoteTake(i) { this.pickups.take(i, this.tick); }
+
+  // ---- shooting and mines -------------------------------------------------------------------------------
+  fire(id, shot) {
+    this.match.useAmmo(id);
+    this.dirty.add(id);
+    this.bullets.push(shot);
+    this.emit({ k: 'shot', id, b: { room: shot.room, x: shot.x, y: shot.y, vx: shot.vx, vy: shot.vy, lift: shot.lift } });
+  }
+  addRemoteShot(id, b) { this.bullets.push({ ...b, owner: id, life: 120, visual: true }); }
+
+  layMine(id, at) {
+    const laid = this.mines.filter((m) => m.owner === id).length;
+    if (laid >= ARENA.mineLaidMax) { this.emit({ k: 'minesFull', id }); return; }
+    if (!this.match.useMine(id)) return;
+    const f = this.f(id);
+    const m = { uid: `${id}.${++this.mineSeq}`, owner: id, room: f.room, x: at.x, y: at.y };
+    this.mines.push(m);
+    this.dirty.add(id);
+    this.emit({ k: 'mine', m });
+  }
+  addRemoteMine(m) { if (!this.mines.some((x) => x.uid === m.uid)) this.mines.push({ ...m }); }
+  removeMine(uid, blast = true) {
+    const m = this.mines.find((x) => x.uid === uid);
+    if (!m) return;
+    this.mines = this.mines.filter((x) => x !== m);
+    if (blast) this.blasts.push({ room: m.room, x: m.x, y: m.y, t: 0, len: BLAST_TICKS });
+  }
+  mineCheck(id) {
+    const f = this.f(id);
+    if (!this.match.canBeHit(id, this.tick)) return;
+    const [l, t, r, b] = f.box();
+    for (const m of this.mines) {
+      if (m.room !== f.room || m.owner === id) continue;
+      const h = MINE_SIZE / 2;
+      if (!(l < m.x + h && r > m.x - h && t < m.y + h && b > m.y - h)) continue;
+      this.removeMine(m.uid);
+      this.emit({ k: 'blast', uid: m.uid });
+      this.hitBody(m.owner, id, ARENA.damage.mine, 'mine');
+      return;
+    }
+  }
+
+  // ---- hits -------------------------------------------------------------------------------------------------
+  punchHits(id) {
+    const f = this.f(id);
+    const rect = f.punchRect();
+    for (const vid of this.ids) {
+      if (vid === id || f.punchHit.has(vid)) continue;
+      const v = this.f(vid);
+      if (!v || v.room !== f.room || v.dead || v.tr || this.st(vid).out || !this.st(vid).alive) continue;
+      if (rectsOverlap(rect, v.hurtBox())) { f.punchHit.add(vid); this.hitBody(id, vid, ARENA.damage.fists, 'fists'); }
+    }
+  }
+  updateBullets() {
+    for (const b of this.bullets) {
+      const room = this.level.room(b.room);
+      if (!room) { b.life = 0; continue; }
+      stepBullet(b, room.w, room.h, (box) => {
+        if (b.visual) return false; // somebody else's bullet: his computer works out what it hits
+        for (const vid of this.ids) {
+          if (vid === b.owner) continue;
+          const v = this.f(vid);
+          if (!v || v.room !== b.room || v.dead || v.tr || this.st(vid).out || !this.st(vid).alive) continue;
+          if (rectsOverlap(box, v.hurtBox())) { this.hitBody(b.owner, vid, ARENA.damage.bullet, 'bullet'); return true; }
+        }
+        return false;
+      });
+    }
+    this.bullets = this.bullets.filter((b) => b.life > 0);
+  }
+  // a hit on `victim`: mine to work out, or somebody else's (an event for the game to send)
+  hitBody(attacker, victim, dmg, weapon) {
+    if (this.isOwned(victim)) this.applyHit(victim, attacker, dmg, weapon);
+    else this.emit({ k: 'hit', victim, from: attacker, d: dmg, w: weapon });
+  }
+  applyHit(victim, attacker, dmg, weapon) {
+    if (!this.isOwned(victim)) return false;
+    if (this.trans.get(victim) > 0) return false;
+    const r = this.match.hit(victim, dmg, attacker, weapon, this.tick);
+    if (!r.hit) return false;
+    this.dirty.add(victim);
+    this.emit({ k: 'hurt', id: victim });
+    if (r.died) {
+      const f = this.f(victim);
+      f.dead = true; f.deadT = DEATH_START; f.punchT = 0; f.cur = 'fist'; f.walking = false;
+      this.emit({ k: 'kill', killer: attacker ?? null, victim, w: weapon });
+      if (attacker !== null && attacker !== undefined && this.isOwned(attacker) && attacker !== victim) this.dirty.add(attacker); // (the match already scored him: he lives on this computer too)
+    }
+    return true;
+  }
+  // somebody else's computer says `killer` (one of mine) scored
+  creditKill(killer) { if (this.isOwned(killer) && this.st(killer)) { this.st(killer).kills++; this.dirty.add(killer); } }
+
+  // ---- respawn --------------------------------------------------------------------------------------------------
+  respawn(id) {
+    const others = this.ids.filter((o) => o !== id && this.st(o).alive && !this.st(o).out).map((o) => { const g = this.f(o); return { room: g.room, x: g.x, y: g.y }; });
+    const spawns = this.level.spawns;
+    const k = pickRespawn(spawns, others);
+    const s = spawns[k];
+    const f = this.f(id);
+    this.match.respawn(id, this.tick);
+    f.reset();
+    this.moveTo(id, s.room, s.x, s.y);
+    const [x, y] = this.level.freeSpot(this.level.room(s.room), s.x, s.y);
+    f.x = x; f.y = y;
+    this.lock.set(id, true);
+    this.dirty.add(id);
+    this.emit({ k: 'respawn', id });
+  }
+
+  // ---- what the others tell us ---------------------------------------------------------------------------------
+  // a body of another computer: position, look and the numbers
+  setRemote(id, s) {
+    const f = this.f(id);
+    if (!f || this.isOwned(id)) return;
+    f.room = s.room; f.x = s.x; f.y = s.y; f.facing = s.f; f.walking = Boolean(s.w); f.anim = s.an; f.punchT = s.pt; f.cur = s.cur; f.dead = Boolean(s.d); f.deadT = s.dt; f.tr = Boolean(s.tr); f.flashT = s.fl || 0;
+  }
+  applyStats(id, s) {
+    if (this.isOwned(id)) return;
+    const p = this.st(id);
+    if (!p) return;
+    const wasOut = p.out;
+    p.hp = s.hp; p.armour = s.ar; p.lives = s.lv; p.alive = Boolean(s.al); p.out = Boolean(s.out); p.kills = s.k; p.deaths = s.dth; p.ammo = s.am; p.mines = s.mi; p.weapons = s.w; if (s.oa !== undefined) p.outAt = s.oa;
+    if (p.out && !wasOut && !this.match.outOrder.includes(id)) this.match.outOrder.push(id);
+    this.match.checkOver(this.tick);
+  }
+  statsOf(id) { // the numbers of one of mine, small, for the others
+    const p = this.st(id);
+    return { hp: p.hp, ar: p.armour, lv: p.lives, al: p.alive ? 1 : 0, out: p.out ? 1 : 0, k: p.kills, dth: p.deaths, am: p.ammo, mi: p.mines, w: p.weapons, oa: p.outAt };
+  }
+  // one of the others left the game
+  forfeit(id) { if (!this.isOwned(id)) { this.match.forfeit(id, this.tick); this.f(id).dead = true; } }
+
+  // all bodies of this room (for drawing)
+  bodiesIn(room) { return this.ids.map((id) => this.f(id)).filter((f) => f.room === room && !f.tr && !this.st(f.id).out); }
+}
