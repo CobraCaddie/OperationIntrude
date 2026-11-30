@@ -9,9 +9,15 @@ A classic-style 2D stealth game (256x192) that runs in the browser. This is the 
    - `python3 -m http.server 8000` then open http://localhost:8000
    - or push it to GitHub and turn on GitHub Pages (the `.nojekyll` file is already here).
 
+No server access to the assets folder (e.g. GitHub Pages without the assets in the repository)? Open the page and press CHOOSE ASSETS ZIP (or drop the zip on it): either assets zip works. It is kept in that browser only (IndexedDB, nothing is uploaded), so it is asked once per browser; clearing the site data forgets it.
+
 If the pictures are missing the game says so on its start screen.
 
 ## Co-op without a server
 
 Press CONNECT TO CO-OP on the title screen. One player picks I'M HOSTING and sends the code to a friend; the friend picks I'M JOINING, pastes it and sends the reply code back.
 It connects the two browsers directly (WebRTC), so nothing has to be installed or hosted. Up to 4 players: the host makes one code per friend.
+
+## What the demo leaves out
+
+The editors and debug tools, and the characters PLAYER 98 and THE LAST BOSS.

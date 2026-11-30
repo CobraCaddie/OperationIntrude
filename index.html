@@ -10,26 +10,97 @@
 <canvas id="game" tabindex="0"></canvas>
 <script type="module">
 window.__DEMO = true; // the demo: no editors, no debug tools, no PLAYER 98 / THE LAST BOSS
-// assets/assets.pak (the packed assets, see ASSETS.md) is used when it is there; otherwise the loose files of the assets folder are
-try {
-  const r = await fetch('assets/assets.pak');
-  if (r.ok) {
-    const b = new Uint8Array(await r.arrayBuffer());
-    let x = 1592598103 >>> 0;
-    for (let i = 0; i < b.length; i++) { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; b[i] ^= x & 255; }
-    const u = new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
-    const hl = new DataView(u.buffer).getUint32(0), H = JSON.parse(new TextDecoder().decode(u.subarray(4, 4 + hl)));
-    const mt = { png: 'image/png', gif: 'image/gif', jpg: 'image/jpeg', jpeg: 'image/jpeg', wav: 'audio/wav' }, a = {}, d = {};
-    let p = 4 + hl;
-    for (const [n, len] of H) {
-      const c = u.subarray(p, p += len), e = n.split('.').pop();
-      if (n.endsWith('.json')) d[n] = JSON.parse(new TextDecoder().decode(c));
-      else a[n] = mt[e] ? URL.createObjectURL(new Blob([c], { type: mt[e] })) : 'data:application/octet-stream;base64,' + btoa(String.fromCharCode.apply(null, c));
-    }
-    window.__BUILD = { assets: a, data: d, reserve: 0, gutter: 0 };
+// Where the assets come from, in this order:
+//   1. assets/assets.pak on the server (the packed file, see ASSETS.md)      2. the loose assets folder on the server
+//   3. an assets zip the player added with the button below, kept in this browser (IndexedDB)  4. nothing yet: the button / drop area is shown
+const PAK_SEED = 1592598103;
+const MT = { png: 'image/png', gif: 'image/gif', jpg: 'image/jpeg', jpeg: 'image/jpeg', wav: 'audio/wav' };
+const inflate = async (b) => new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+const b64 = (c) => { let s = ''; for (let i = 0; i < c.length; i += 32768) s += String.fromCharCode.apply(null, c.subarray(i, i + 32768)); return btoa(s); };
+// a stored .zip (the assets zips of the demo): the central directory is read, each file is stored or deflated
+async function readZip(buf) {
+  const v = new DataView(buf), u = new Uint8Array(buf), out = [];
+  let e = u.length - 22;
+  while (e >= 0 && v.getUint32(e, true) !== 0x06054b50) e--;
+  if (e < 0) throw new Error('not a zip');
+  let n = v.getUint16(e + 10, true), p = v.getUint32(e + 16, true);
+  const td = new TextDecoder();
+  for (; n > 0; n--) {
+    if (v.getUint32(p, true) !== 0x02014b50) throw new Error('bad zip');
+    const method = v.getUint16(p + 10, true), csize = v.getUint32(p + 20, true), nl = v.getUint16(p + 28, true), el = v.getUint16(p + 30, true), cl = v.getUint16(p + 32, true), lo = v.getUint32(p + 42, true);
+    const name = td.decode(u.subarray(p + 46, p + 46 + nl));
+    p += 46 + nl + el + cl;
+    if (name.endsWith('/')) continue;
+    const ds = lo + 30 + v.getUint16(lo + 26, true) + v.getUint16(lo + 28, true), raw = u.subarray(ds, ds + csize);
+    out.push([name.replace(/^(?:.*?\/)?(?=assets\/)/, ''), method === 0 ? raw : await inflate(raw)]);
   }
-} catch { /* no pak: loose files */ }
-await import('./src/main.js');
+  return out;
+}
+// the packed file (assets.pak): keystream XOR, then deflate
+async function readPak(buf) {
+  const b = new Uint8Array(buf); let x = PAK_SEED >>> 0;
+  for (let i = 0; i < b.length; i++) { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; b[i] ^= x & 255; }
+  const u = await inflate(b), hl = new DataView(u.buffer).getUint32(0), H = JSON.parse(new TextDecoder().decode(u.subarray(4, 4 + hl))), out = [];
+  let p = 4 + hl;
+  for (const [n, len] of H) out.push([n, u.subarray(p, p += len)]);
+  return out;
+}
+// entries -> window.__BUILD (the same thing the single-file demo uses)
+async function setBuild(entries) {
+  const a = {}, d = {}, td = new TextDecoder();
+  for (const [n, c] of entries) {
+    const e = n.split('.').pop().toLowerCase();
+    if (/\.(md|txt)$/i.test(n) || n.endsWith('.gitkeep')) continue;
+    if (e === 'json') d[n] = JSON.parse(td.decode(c));
+    else if (n.startsWith('assets/')) a[n] = MT[e] ? URL.createObjectURL(new Blob([c], { type: MT[e] })) : 'data:application/octet-stream;base64,' + b64(c);
+  }
+  if (!Object.keys(a).some((k) => k.startsWith('assets/ui/'))) throw new Error('no game assets in that file');
+  if (!d['data/palettes/player.json']) { // a loose assets zip has no room data: it comes from the repository's data folder
+    const fl = await (await fetch('data/files.json')).json();
+    for (const f of fl.data || []) d[f] = await (await fetch(f)).json();
+    for (const kind of ['collision', 'enemies', 'items', 'rooms']) {
+      const all = await (await fetch('data/' + kind + '.json')).json();
+      for (const k of Object.keys(all)) d['data/' + kind + '/' + k] = all[k];
+    }
+  }
+  window.__BUILD = { assets: a, data: d, reserve: 0, gutter: 0 };
+}
+async function load(buf) { // a file's bytes: a zip (with assets.pak inside, or the loose assets) or the raw pak
+  const u = new Uint8Array(buf);
+  if (u[0] === 0x50 && u[1] === 0x4b) {
+    const z = await readZip(buf), pk = z.find(([n]) => n.endsWith('assets.pak'));
+    return setBuild(pk ? await readPak(pk[1].slice().buffer) : z);
+  }
+  return setBuild(await readPak(buf));
+}
+const idb = (fn) => new Promise((res, rej) => {
+  const r = indexedDB.open('stealthdemo', 1);
+  r.onupgradeneeded = () => r.result.createObjectStore('f');
+  r.onerror = () => rej(r.error);
+  r.onsuccess = () => { const t = r.result.transaction('f', 'readwrite'), q = fn(t.objectStore('f')); t.oncomplete = () => res(q && q.result); t.onerror = () => rej(t.error); };
+});
+let have = false;
+try { const r = await fetch('assets/assets.pak'); if (r.ok) { await load(await r.arrayBuffer()); have = true; } } catch { /* no pak */ }
+if (!have) { try { have = (await fetch('assets/ui/font_sheet.png', { method: 'HEAD' })).ok; } catch { /* no server */ } }
+if (!have) { try { const buf = await idb((s) => s.get('assets')); if (buf) { await load(buf); have = true; } } catch { /* nothing kept */ } }
+await import('./src/main.js'); // (without assets it shows the ASSETS NOT FOUND screen)
+if (!have) {
+  const box = document.createElement('div');
+  box.style.cssText = 'position:fixed;left:50%;bottom:4vh;transform:translateX(-50%);max-width:92vw;text-align:center;font:14px/1.5 system-ui,sans-serif;color:#cdd6e8;background:rgba(10,14,28,.92);border:1px solid #3a4560;border-radius:8px;padding:12px 16px';
+  box.innerHTML = '<div style="margin-bottom:8px">Add the assets: pick <b>stealth-demo-assets-packed.zip</b> or <b>stealth-demo-assets.zip</b>, or drop it on this page.<br><span style="color:#7f8aa3">It stays in this browser only; it is not uploaded anywhere.</span></div><button style="font:inherit;padding:8px 18px;border-radius:6px;border:0;background:#ffd23f;color:#111;cursor:pointer">CHOOSE ASSETS ZIP</button><div id="am" style="margin-top:8px;color:#ff9a8a;min-height:1em"></div>';
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.zip,.pak'; inp.hidden = true;
+  const msg = box.querySelector('#am'), go = async (f) => {
+    if (!f) return;
+    msg.style.color = '#9fe3b0'; msg.textContent = 'Reading ' + f.name + ' ...';
+    try { const buf = await f.arrayBuffer(); await load(buf.slice(0)); await idb((s) => s.put(buf, 'assets')); location.reload(); }
+    catch (err) { msg.style.color = '#ff9a8a'; msg.textContent = 'That file does not work here (' + (err && err.message || err) + '). Use the zip from the demo download.'; }
+  };
+  box.querySelector('button').onclick = () => inp.click();
+  inp.onchange = () => go(inp.files[0]);
+  addEventListener('dragover', (e) => e.preventDefault());
+  addEventListener('drop', (e) => { e.preventDefault(); go(e.dataTransfer.files[0]); });
+  document.body.append(box, inp);
+}
 </script>
 </body>
 </html>
