@@ -4807,7 +4807,7 @@ async function main() {
     try { ok = (await fetch('assets/ui/font_sheet.png', { method: 'HEAD' })).ok; } catch { /* no server / no file */ }
     if (!ok) {
       drawBootScreen('ASSETS NOT FOUND');
-      try { ['PUT THE ASSETS FOLDER NEXT TO', 'INDEX.HTML (SEE THE README),', 'THEN RELOAD THIS PAGE.'].forEach((t, i) => drawTextCentered(ctx, t, canvas.width / 2, canvas.height / 2 + 12 + i * 11, '#7f8aa3')); } catch { /* no font */ }
+      try { ['PICK THE ASSETS ZIP WITH THE BUTTON', 'BELOW, OR PUT THE ASSETS FOLDER NEXT', 'TO INDEX.HTML AND RELOAD (SEE THE README).'].forEach((t, i) => drawTextCentered(ctx, t, canvas.width / 2, canvas.height / 2 + 12 + i * 11, '#7f8aa3')); } catch { /* no font */ }
       return;
     }
   }
