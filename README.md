@@ -18,6 +18,4 @@ If the pictures are missing the game says so on its start screen.
 Press CONNECT TO CO-OP on the title screen. One player picks I'M HOSTING and sends the code to a friend; the friend picks I'M JOINING, pastes it and sends the reply code back.
 It connects the two browsers directly (WebRTC), so nothing has to be installed or hosted. Up to 4 players: the host makes one code per friend.
 
-## What the demo leaves out
 
-The editors and debug tools, and the characters PLAYER 98 and THE LAST BOSS.
