@@ -4951,6 +4951,7 @@ async function main() {
 
   const input = world.input;
   input.setControls(world.controls); // key / button bindings (OPTIONS)
+  if (window.__TOUCH) window.__touchInput = input; // (the GitHub demo on a phone: src/touch.js presses the game's own input)
   input.on(KEYS.transceiver, () => world.useItem());
   input.on(actionCode('menu'), () => world.togglePauseMenu());
   input.on(actionCode('weaponPrev'), () => world.cycleWeapon(-1));
