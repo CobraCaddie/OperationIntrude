@@ -13,9 +13,11 @@ No server access to the assets folder (e.g. GitHub Pages without the assets in t
 
 If the pictures are missing the game says so on its start screen.
 
+## On a phone or tablet
+
+The page notices a touch screen and switches to a sideways layout with an on-screen controller (D-pad, A / B / X / Y, item and weapon buttons, START and MENU). Hold the phone sideways; FULLSCREEN and HIDE (controls) are at the top. Tap the menus directly as usual. Add ?touch=1 to the address to force it on a computer, ?touch=0 to turn it off.
+
 ## Co-op without a server
 
 Press CONNECT TO CO-OP on the title screen. One player picks I'M HOSTING and sends the code to a friend; the friend picks I'M JOINING, pastes it and sends the reply code back.
 It connects the two browsers directly (WebRTC), so nothing has to be installed or hosted. Up to 4 players: the host makes one code per friend.
-
-

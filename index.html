@@ -83,7 +83,11 @@ let have = false;
 try { const r = await fetch('assets/assets.pak'); if (r.ok) { await load(await r.arrayBuffer()); have = true; } } catch { /* no pak */ }
 if (!have) { try { have = (await fetch('assets/ui/font_sheet.png', { method: 'HEAD' })).ok; } catch { /* no server */ } }
 if (!have) { try { const buf = await idb((s) => s.get('assets')); if (buf) { await load(buf); have = true; } } catch { /* nothing kept */ } }
+// a phone / tablet (or ?touch=1): the sideways layout and the on-screen controller (src/touch.js); ?touch=0 turns it off
+const qs = new URLSearchParams(location.search);
+window.__TOUCH = qs.has('touch') ? qs.get('touch') !== '0' : (matchMedia('(pointer: coarse)').matches && navigator.maxTouchPoints > 0);
 await import('./src/main.js'); // (without assets it shows the ASSETS NOT FOUND screen)
+if (window.__TOUCH) import('./src/touch.js');
 if (!have) {
   const box = document.createElement('div');
   box.style.cssText = 'position:fixed;left:50%;bottom:4vh;transform:translateX(-50%);max-width:92vw;text-align:center;font:14px/1.5 system-ui,sans-serif;color:#cdd6e8;background:rgba(10,14,28,.92);border:1px solid #3a4560;border-radius:8px;padding:12px 16px';
