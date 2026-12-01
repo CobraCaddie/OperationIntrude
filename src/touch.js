@@ -50,7 +50,15 @@ let input = null;
 const waitInput = () => { input = window.__touchInput || null; if (!input) setTimeout(waitInput, 100); };
 waitInput();
 const down = new Map(); // key id -> codes pressed
-function pressKey(id, codes) { if (down.has(id) || !input) return; down.set(id, codes); for (const c of codes) input.press(c); }
+let warned = false;
+function notReady() { // the page has the controls but not the game's matching main file (an old copy kept by the browser): say so instead of doing nothing
+  if (warned) return; warned = true;
+  const w = document.createElement('div');
+  w.style.cssText = 'position:fixed;left:50%;top:40%;transform:translateX(-50%);z-index:40;max-width:80vw;background:#7a1f1f;color:#fff;font:14px/1.4 system-ui,sans-serif;padding:10px 14px;border-radius:8px;text-align:center;pointer-events:none';
+  w.textContent = 'The controls are not connected to the game yet. If this stays, reload the page (or clear this site\'s data): an old copy of the game is cached.';
+  document.body.append(w); setTimeout(() => { w.remove(); warned = false; }, 6000);
+}
+function pressKey(id, codes) { if (down.has(id)) return; if (!input) { notReady(); return; } down.set(id, codes); for (const c of codes) input.press(c); }
 function releaseKey(id) { const codes = down.get(id); if (!codes) return; down.delete(id); if (input) for (const c of codes) input.release(c); }
 function releaseAll() { for (const id of [...down.keys()]) releaseKey(id); }
 
