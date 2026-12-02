@@ -2,7 +2,7 @@
 // Control bindings: defaults from ACTIONS (src/config.js), overrides stored in the browser.
 //   { keys: { punch: 'KeyA', ... }, pad: { punch: 2, ... } }     (null = unbound)
 // ---------------------------------------------------------------------------
-import { ACTIONS } from './config.js?v=mx5f0jo2';
+import { ACTIONS } from './config.js?v=mx5fgtzh';
 
 const LS_KEY = 'stealthgame.controls.v1';
 

@@ -39,7 +39,7 @@ function gathered(pc, ms = 4000) { // wait until every way to reach this compute
 
 // ---- a data channel that looks like a WebSocket (and splits / joins big messages) ----
 const LINK = { rx: 0, tx: 0, rtt: null, lastRx: 0, rawIn: 0 }; // what this page's links did: messages in / out, and the round trip of the link's own test ping (below)
-function chunked(channel, onText) {
+function chunked(channel, onText, onAlive) {
   let parts = null, size = 0;
   // the link's own test ping (not the game's): every second each side sends \u0002p<time>, the other answers \u0002q<time>. It shows whether the channel itself works in BOTH directions, whatever the game does.
   const timer = setInterval(() => { if (channel.readyState === 'open') { try { channel.send('\u0002p' + Date.now()); } catch { /* full */ } } else if (channel.readyState === 'closed') clearInterval(timer); }, 1000);
@@ -47,6 +47,7 @@ function chunked(channel, onText) {
     const d = e.data;
     if (typeof d !== 'string') return;
     LINK.rx++; LINK.lastRx = Date.now();
+    if (onAlive) onAlive(); // (anything arriving proves the channel is open)
     if (d.charCodeAt(0) === 2) { // the link's test ping
       LINK.rawIn++;
       if (d[1] === 'p') { try { channel.send('\u0002q' + d.slice(2)); } catch { /* full */ } } else if (d[1] === 'q') LINK.rtt = Math.max(0, Date.now() - Number(d.slice(2)));
@@ -159,7 +160,7 @@ async function linkInfo() {
     st.forEach((r) => { if (r.type === 'candidate-pair' && (r.nominated || r.selected) && r.state === 'succeeded') { const l = byId.get(r.localCandidateId), m = byId.get(r.remoteCandidateId); path = ` ${(l && l.candidateType) || '?'}/${(m && m.candidateType) || '?'}`; } });
   } catch { /* no stats */ }
   const ago = LINK.lastRx ? `${Math.round((Date.now() - LINK.lastRx) / 1000)}S AGO` : 'NEVER';
-  return `LINK ${pc.connectionState}${path} TEST-PING ${LINK.rtt === null ? 'NONE' : LINK.rtt + 'MS'} IN ${LINK.rx} OUT ${LINK.tx} LAST ${ago}`.toUpperCase();
+  return `LINK ${pc.connectionState}${path} P2P 72D TEST-PING ${LINK.rtt === null ? 'NONE' : LINK.rtt + 'MS'} IN ${LINK.rx} OUT ${LINK.tx} LAST ${ago}`.toUpperCase();
 }
 let wake = null;
 async function keepAwake() { // a phone that goes to sleep stops answering: ask it to stay on while connected
@@ -176,11 +177,11 @@ export async function joinHost(hostCode) {
   const ws = new FakeSocket();
   pc.ondatachannel = (e) => {
     const ch = e.channel;
-    ws.sendText = chunked(ch, (t) => ws._text(t));
-    ws.closer = () => { try { ch.close(); pc.close(); } catch { /* gone */ } };
-    // some browsers hand over the channel already OPEN and never fire "open" for it: then the game's side of the socket must be told now, or it receives but never sends (no hello, no pings: the host sees "stalled")
     let opened = false;
     const opening = () => { if (opened) return; opened = true; keepAwake(); ws._open(); };
+    ws.sendText = chunked(ch, (t) => ws._text(t), opening);
+    ws.closer = () => { try { ch.close(); pc.close(); } catch { /* gone */ } };
+    // some browsers hand over the channel already OPEN and never fire "open" for it: then the game's side of the socket must be told now, or it receives but never sends (no hello, no pings: the host sees "stalled")
     ch.onopen = opening;
     if (ch.readyState === 'open') opening();
     ch.onclose = () => ws._closed();

@@ -1,13 +1,13 @@
-import { loadTrapArt } from './trapart.js?v=mx5f0jo2';
-import { loadCardboardArt } from './cardboard.js?v=mx5f0jo2';
-import { loadGrenadeArt } from './grenade.js?v=mx5f0jo2';
-import { ITEM_SPRITE_IDS, WEAPON_SPRITE_IDS, setItemSprites, setMenuSprites, setPrisonerBase } from './inventory.js?v=mx5f0jo2';
-import { setGasFrames } from './gas.js?v=mx5f0jo2';
-import { CHARACTERS, DIRS, FRAMES, KEY_TOLERANCE, SHOTGUN_PALETTE } from './config.js?v=mx5f0jo2';
-import { drawText, textWidth } from './font.js?v=mx5f0jo2';
-import { PaletteSet, FixedSprite } from './palette.js?v=mx5f0jo2';
-import { VERSION } from './versions.js?v=mx5f0jo2';
-import { buildP98 } from './looks.js?v=mx5f0jo2';
+import { loadTrapArt } from './trapart.js?v=mx5fgtzh';
+import { loadCardboardArt } from './cardboard.js?v=mx5fgtzh';
+import { loadGrenadeArt } from './grenade.js?v=mx5fgtzh';
+import { ITEM_SPRITE_IDS, WEAPON_SPRITE_IDS, setItemSprites, setMenuSprites, setPrisonerBase } from './inventory.js?v=mx5fgtzh';
+import { setGasFrames } from './gas.js?v=mx5fgtzh';
+import { CHARACTERS, DIRS, FRAMES, KEY_TOLERANCE, SHOTGUN_PALETTE } from './config.js?v=mx5fgtzh';
+import { drawText, textWidth } from './font.js?v=mx5fgtzh';
+import { PaletteSet, FixedSprite } from './palette.js?v=mx5fgtzh';
+import { VERSION } from './versions.js?v=mx5fgtzh';
+import { buildP98 } from './looks.js?v=mx5fgtzh';
 
 // ---------------------------------------------------------------------------
 // Image loading

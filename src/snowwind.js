@@ -6,8 +6,8 @@
 // The trees sway in the snow rooms too (main.js roomPic, a milder wind that leans the same way), so the bare spots move with the leaves (treeanim leafShiftAt).
 // Also here: the snow on the ground thickens a little in a long heavy snowfall and thins out in a long light one (a layer over the floor of the room).
 // Drawn over the finished room picture, under the sprites. Nothing is stored in the room picture itself.
-import { EXTRA, leafShiftAt, roomAnimName } from './treeanim.js?v=mx5f0jo2';
-import { SW, updateWeather } from './snowweather.js?v=mx5f0jo2';
+import { EXTRA, leafShiftAt, roomAnimName } from './treeanim.js?v=mx5fgtzh';
+import { SW, updateWeather } from './snowweather.js?v=mx5fgtzh';
 
 const SLOT = 540; // a gust may come in every slot of 9 seconds
 const hash = (a, b, c = 0) => { let h = (a * 374761393 + b * 668265263 + c * 2147483647) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };

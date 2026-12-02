@@ -2,8 +2,8 @@
 // SNOW swaps the pictures of rooms 1-10 for assets/maps/snow/room_<n>.png (made by tools/make-snow-skin.py) and drops a light snowfall over them.
 // The snowfall: 72 flakes, all the same 2 x 2 squares, each with its own speed (2, 4 or 6 px per 4 ticks), its own sideways sway, and about a third
 // drift left. The motion repeats every 96 steps (96 x 4 ticks). Flakes are white over dark places and light blue over bright snow.
-import { EXTRA } from './treeanim.js?v=mx5f0jo2';
-import { SW, updateWeather, fallSpeed } from './snowweather.js?v=mx5f0jo2';
+import { EXTRA } from './treeanim.js?v=mx5fgtzh';
+import { SW, updateWeather, fallSpeed } from './snowweather.js?v=mx5fgtzh';
 export const MAP_SKINS = ['default', 'snow', 'fall', 'spring'];
 // the MAP SKIN menu choices in their order, and the names shown (the internal values 'default' / 'snow' stay; they are SUMMER / WINTER to the player)
 export const SKIN_CHOICES = ['default', 'snow', 'fall', 'spring', 'seasonal'];

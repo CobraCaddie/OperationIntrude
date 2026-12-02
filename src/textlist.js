@@ -5,15 +5,15 @@
 //   get() -> the old text as one string (rows joined by \n), set(text) writes it back into the room (and marks it for saving)
 // Text windows (guards, bosses, items, trucks) hold 3 rows of 20 letters; a transceiver page wraps by itself, 6 rows of 25.
 // ---------------------------------------------------------------------------
-import { TEXT } from './config.js?v=mx5f0jo2';
-import { parseScript, scriptToText } from './script.js?v=mx5f0jo2';
-import { PICKUPS } from './inventory.js?v=mx5f0jo2';
-import { fontHas } from './fontsheet.js?v=mx5f0jo2';
-import { CALLERS, CALL_COLS, CALL_ROWS, wrapCall } from '../tools/dataformat.js?v=mx5f0jo2';
-import { TRUCK_TEXT, truckTextData } from './truck.js?v=mx5f0jo2';
-import { CALL_LIB, callLibraryData, libraryCodes, roomsUsing } from './calls.js?v=mx5f0jo2';
-import { SHARED, sharedData, sharedCodes, sharedLines } from './sharedtext.js?v=mx5f0jo2';
-import { timeToText, BIG_TEXT_ROWS } from './script.js?v=mx5f0jo2';
+import { TEXT } from './config.js?v=mx5fgtzh';
+import { parseScript, scriptToText } from './script.js?v=mx5fgtzh';
+import { PICKUPS } from './inventory.js?v=mx5fgtzh';
+import { fontHas } from './fontsheet.js?v=mx5fgtzh';
+import { CALLERS, CALL_COLS, CALL_ROWS, wrapCall } from '../tools/dataformat.js?v=mx5fgtzh';
+import { TRUCK_TEXT, truckTextData } from './truck.js?v=mx5fgtzh';
+import { CALL_LIB, callLibraryData, libraryCodes, roomsUsing } from './calls.js?v=mx5fgtzh';
+import { SHARED, sharedData, sharedCodes, sharedLines } from './sharedtext.js?v=mx5fgtzh';
+import { timeToText, BIG_TEXT_ROWS } from './script.js?v=mx5fgtzh';
 
 const roomKey = (id) => { const s = String(id); return [/^\d/.test(s) ? 0 : 1, s.replace(/\d+/g, ''), Number(s.replace(/\D+/g, ''))]; };
 export const compareRooms = (a, b) => { const x = roomKey(a), y = roomKey(b); return x[0] - y[0] || x[1].localeCompare(y[1]) || x[2] - y[2]; };

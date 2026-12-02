@@ -9,19 +9,19 @@
 //   ar_take a pickup was taken           ar_door a door opened           ar_hit  a punch / bullet / mine landed on YOUR body (the victim decides)
 //   ar_kill who killed whom (the kill feed, and the killer's computer scores)      ar_leave  somebody quit
 // ---------------------------------------------------------------------------
-import { GAME_W, GAME_H, SIDE_PAD, KEYS, actionCode, PICKUP_TRACK, TICK_RATE } from './config.js?v=mx5f0jo2';
-import { ALL_ARENA_LEVELS as ARENA_LEVELS } from './arenalevels.js?v=mx5f0jo2';
-import { ArenaSim } from './arenasim.js?v=mx5f0jo2';
-import { Bot } from './arenabots.js?v=mx5f0jo2';
-import { Player } from './player.js?v=mx5f0jo2';
-import { loadImage, makePlaceholderBg } from './assets.js?v=mx5f0jo2';
-import { drawFont, drawFontCentered, fontWidth } from './fontsheet.js?v=mx5f0jo2';
-import { drawText } from './font.js?v=mx5f0jo2';
-import { itemSprite, menuSprite } from './inventory.js?v=mx5f0jo2';
-import { drawMines, drawBlasts } from './mines.js?v=mx5f0jo2';
-import { offsetOf } from './anims.js?v=mx5f0jo2';
-import { drawPistol } from './panels.js?v=mx5f0jo2';
-import { ARENA } from './arena.js?v=mx5f0jo2';
+import { GAME_W, GAME_H, SIDE_PAD, KEYS, actionCode, PICKUP_TRACK, TICK_RATE } from './config.js?v=mx5fgtzh';
+import { ALL_ARENA_LEVELS as ARENA_LEVELS } from './arenalevels.js?v=mx5fgtzh';
+import { ArenaSim } from './arenasim.js?v=mx5fgtzh';
+import { Bot } from './arenabots.js?v=mx5fgtzh';
+import { Player } from './player.js?v=mx5fgtzh';
+import { loadImage, makePlaceholderBg } from './assets.js?v=mx5fgtzh';
+import { drawFont, drawFontCentered, fontWidth } from './fontsheet.js?v=mx5fgtzh';
+import { drawText } from './font.js?v=mx5fgtzh';
+import { itemSprite, menuSprite } from './inventory.js?v=mx5fgtzh';
+import { drawMines, drawBlasts } from './mines.js?v=mx5fgtzh';
+import { offsetOf } from './anims.js?v=mx5fgtzh';
+import { drawPistol } from './panels.js?v=mx5fgtzh';
+import { ARENA } from './arena.js?v=mx5fgtzh';
 
 const DEATH_SOUND_SECONDS = 4; // the death sound is cut after this long
 

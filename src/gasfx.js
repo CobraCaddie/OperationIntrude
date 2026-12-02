@@ -1,7 +1,7 @@
 // EXTRA ANIM, gas rooms: a very mild wavy sway of the open floor plus a slowly drifting sickly yellow-green mist over it (crates, walls and the like stay still).
 // The gas clouds themselves (gas.js) are still drawn on top. The option GAS MIST in OPTIONS > GRAPHICS turns it off. Lab: tools/gaslab.js.
-import { EXTRA } from './treeanim.js?v=mx5f0jo2';
-import { isGasRoom } from './gas.js?v=mx5f0jo2';
+import { EXTRA } from './treeanim.js?v=mx5fgtzh';
+import { isGasRoom } from './gas.js?v=mx5fgtzh';
 
 const TAU = Math.PI * 2, T = 360, TINT = [176, 204, 84], AMP = 0.12, WAVE = 0.9, STEP = 2;
 const hash = (x, y, z, s) => { let h = (x * 374761393 + y * 668265263 + z * 2147483647 + s * 144665) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967295; };
