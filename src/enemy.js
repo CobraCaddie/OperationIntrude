@@ -1,13 +1,13 @@
-import { TILE, ENEMY_TYPES, HURT, RULES, GUN_TIP, BULLET_LIFT, DIRS, resolveType } from './config.js';
-import { DIR_VEC, dirFromVec } from './util.js';
-import { drawSprite } from './assets.js';
-import { spriteSet } from './snow.js';
-import { drawSpringPoncho } from './spring.js';
-import { offsetOf, ticksOf, cycleIndex } from './anims.js';
-import { drawTextCentered } from './font.js';
-import { scriptSeek } from './script.js';
-import { scriptFor } from './difficulty.js';
-import { stepShotgun, shotgunReset, shotgunPicture } from './shotgun.js';
+import { TILE, ENEMY_TYPES, HURT, RULES, GUN_TIP, BULLET_LIFT, DIRS, resolveType } from './config.js?v=mx5ek3io';
+import { DIR_VEC, dirFromVec } from './util.js?v=mx5ek3io';
+import { drawSprite } from './assets.js?v=mx5ek3io';
+import { spriteSet } from './snow.js?v=mx5ek3io';
+import { drawSpringPoncho } from './spring.js?v=mx5ek3io';
+import { offsetOf, ticksOf, cycleIndex } from './anims.js?v=mx5ek3io';
+import { drawTextCentered } from './font.js?v=mx5ek3io';
+import { scriptSeek } from './script.js?v=mx5ek3io';
+import { scriptFor } from './difficulty.js?v=mx5ek3io';
+import { stepShotgun, shotgunReset, shotgunPicture } from './shotgun.js?v=mx5ek3io';
 
 // States:
 //   patrol       walking waypoints / standing guard, normal vision cone

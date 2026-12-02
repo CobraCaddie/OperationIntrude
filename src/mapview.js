@@ -6,8 +6,8 @@
 //   partner dot  : magenta, where your co-op partner is
 // A room only shows when you or your partner has been in it or looked into it with binoculars.
 // ---------------------------------------------------------------------------
-import { PICKUPS } from './inventory.js';
-import { GAME_W, GAME_H } from './config.js';
+import { PICKUPS } from './inventory.js?v=mx5ek3io';
+import { GAME_W, GAME_H } from './config.js?v=mx5ek3io';
 
 export const MAP_COLORS = {
   here: '#ffd23f',

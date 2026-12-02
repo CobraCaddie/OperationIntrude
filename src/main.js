@@ -1,72 +1,72 @@
-import { shotgunBulletStage, shotgunBulletBox } from './shotgun.js';
-import { drawSnow, hasSkinPicture, hasFallPicture, skinNameOf, effectiveSkin, isSpringWeatherRoom } from './snow.js';
-import { drawFallGround, drawFallAir } from './fallleaves.js';
-import { openP2pDialog } from './p2p.js';
-import { springPic, drawSpringGround, drawSpringRain, setAudioWorld } from './spring.js';
-import { backupTick, cameraTick, laserTick, drawLaser, laserRect, backupReset, backupOn, roomBackupDefault, drawCameras, drawCameraCones, backupDone, loadCameraArt, cameraPos } from './backup.js';
-import { minesClear, mineTick, drawMines, drawBlasts, loadMineArt } from './mines.js';
-import { explosiveTick, drawExplosives } from './explosives.js';
-import { grenadeTick, drawGrenades } from './grenade.js';
-import { missileTick, drawMissile, loadMissileArt } from './missile.js';
+import { shotgunBulletStage, shotgunBulletBox } from './shotgun.js?v=mx5ek3io';
+import { drawSnow, hasSkinPicture, hasFallPicture, skinNameOf, effectiveSkin, isSpringWeatherRoom } from './snow.js?v=mx5ek3io';
+import { drawFallGround, drawFallAir } from './fallleaves.js?v=mx5ek3io';
+import { openP2pDialog } from './p2p.js?v=mx5ek3io';
+import { springPic, drawSpringGround, drawSpringRain, setAudioWorld } from './spring.js?v=mx5ek3io';
+import { backupTick, cameraTick, laserTick, drawLaser, laserRect, backupReset, backupOn, roomBackupDefault, drawCameras, drawCameraCones, backupDone, loadCameraArt, cameraPos } from './backup.js?v=mx5ek3io';
+import { minesClear, mineTick, drawMines, drawBlasts, loadMineArt } from './mines.js?v=mx5ek3io';
+import { explosiveTick, drawExplosives } from './explosives.js?v=mx5ek3io';
+import { grenadeTick, drawGrenades } from './grenade.js?v=mx5ek3io';
+import { missileTick, drawMissile, loadMissileArt } from './missile.js?v=mx5ek3io';
 import {
   GAME_W, GAME_H, SIDE_PAD, INTEGER_SCALE, TILE, TICK_RATE, KEYS, PLAYER, BULLET_LIFT, ROOM_TRANSITION_TICKS,
-  RULES, DIFFICULTIES, DIFFICULTY_ORDER, setDifficulty, CHARACTERS, actionCode, carryMax, AMMO_BOX_SHARE, ENEMY_TYPES, ENEMY_RT } from './config.js';
-import { ROOMS, START_ROOM, INTERIOR_COUNT, INTERIOR_DESIGNS } from './rooms.js';
-import { Input } from './input.js';
-import { UI } from './ui.js';
-import { Collision } from './collision.js';
-import { Player } from './player.js';
-import { Enemy } from './enemy.js';
-import { loadSprites, loadImage, makePlaceholderBg, drawSprite } from './assets.js';
-import { drawText, drawTextCentered } from './font.js';
-import { DIR_VEC, clamp, rectsOverlap, bulletBox, parseRoomId, parseClock, formatClock } from './util.js';
-import { deathLength } from './player.js';
-import { SFX_EVENTS, SFX_DEFAULTS, SFX_LIMITS, SFX_CHANNEL, SFX_FALLBACK, SFX_SELF_CUT } from './sfx.js';
-import { isGasRoom, drawGas, gasMaskOn } from './gas.js';
-import { ELECTRIC, drawElectric, electricHit, electricCell, autoElectricCell } from './electric.js';
-import { drawWaterMotion } from './waterrip.js';
-import { drawDesertFx } from './desert.js';
-import { drawGasMist } from './gasfx.js';
-import { waterTick, waterKindAt, loadWaterArt, autoWaterKind, isWaterRoom, drawWaterFix } from './water.js';
-import { offsetOf, loadAnimData, buildCatalog, ANIM, setOffset, ticksOf, setTicks, defaultOffset } from './anims.js';
-import { TRUCK, setTruckText, isTruckId, normTruck, truckDefaultCollision, truckEnter, truckTick, truckShake, truckFadeDraw } from './truck.js';
-import { isElevatorId, elevatorEnter, elevatorTick, drawElevator, loadElevatorSprite } from './elevator.js';
-import { DEMO, resolveType, TEXT, BOSS_TRACK, PLAYER_LOOKS, DOOR_TOUCH, PRISONER_HURT, KSS_TRACKS, LOOP_ALWAYS_ROOMS, DESERT_LOOPS, XCVR_AUDIO, ALERT_MUSIC, PAUSE_MUSIC, HURT, TRAP_AUDIO, PICKUP_TRACK, PUNCH_DOOR_TRACK, OPTIONS_MUSIC } from './config.js';
-import { parseScript, scriptToText, scriptInfo, stepTicksForPath } from './script.js';
-import { drawPanels, handlePanelClick } from './panels.js';
-import { INTRO, introShowing } from './intro.js';
-import { firstRunNeeded, loadFirstRunArt, newFirstRunMenu } from './firstrun.js';
-import { newMenu, menuUpdate, menuPointer, menuWheel, drawMenu, saveMenuUpdate, saveMenuPointer, drawSaveMenu, loadTitleLogos } from './menu.js';
-import { buildSave, writeSave, readSave, listSaves, SLOTS, slotLabel } from './save.js';
-import { installCoop, mirroredBox } from './coop.js';
-import { installArena } from './arenaglue.js';
-import { newPauseMenu, pauseMenuUpdate, pauseMenuPointer, drawPauseMenu } from './pausemenu.js';
-import { START_ITEMS, EQUIP_LIST, WEAPON_LIST, PICKUPS, REGROWS, EDITOR_ITEM_GROUPS, PRISONER_PALETTES, RANK_POINTS_PER_RANK, MAX_RANK, PRISONER_FRAME_TICKS, prisonerImage, isPrisonerId, isCardId, isDoorId, isPunchDoorId, hasDoorLooks, DOOR_LOOKS, isTrapId, isBridgeId, isLaserId, isWindId, isCentredId, itemSprite } from './inventory.js';
-import { trapFloor, trapBricks, litPic } from './trapart.js';
-import { loadControls, loadAudio, loadVersion, loadRoomLoops, loadHudClock, loadMusicSource, loadMapSkin, loadMsgOpts, loadHelperArrows, loadUnlocks, saveUnlocks, loadFixes, loadPalettePick, loadHeadPick } from './controls.js';
-import { HEAD_IDS } from './looks.js';
-import { setVersion, setTextTable, textTableData, newTextFor, setNewText, moveNewText, normText } from './versions.js';
-import { collectTexts, checkText, textToRows } from './textlist.js';
-import { loadDifficultyData } from './difficulty.js';
-import { Crt, loadCrt } from './crt.js';
-import { loadUp } from './upscale.js';
-import { loadFx } from './screenfx.js';
-import { drawNight } from './night.js';
-import { SW, updateWeather } from './snowweather.js';
-import { drawShock, shockOffset } from './shock.js';
-import { windRect } from './wind.js';
-import { drawWetFeet } from './wetfeet.js';
-import { drawSnowWind } from './snowwind.js';
-import { startText, textUpdate, drawTextBox } from './textbox.js';
-import { normCalls } from '../tools/dataformat.js';
-import { setSharedTexts, SHARED, sharedCodes, sharedData, sharedLines, makeSharedCode } from './sharedtext.js';
-import { CALL_LIB, setCallLibrary, callLibraryData, migrateInlineCalls, effectiveCalls, libraryCodes, libraryCall, addCall, setCallPages, makeCode, autoLabel, roomsUsing } from './calls.js';
-import { newTransceiver, xcvrUpdate, roomHasCall, drawTransceiver, openTransceiver, closeTransceiver, roomCall, callKey, callPending, DEFAULT_CONTACTS, DEFAULT_LATER, CALLER_NAMES, switchFrequencies, CALLERS, wrapCall, CALL_COLS, CALL_ROWS } from './transceiver.js';
-import { NsfAudio } from './nsf.js';
-import { decodeAudio } from './mp3.js';
-import { VERSUS } from './versus.js';
-import { EXTRA, treeBg, roomAnimName } from './treeanim.js';
-import { ScoreBook, makeRunRecord } from './scores.js';
+  RULES, DIFFICULTIES, DIFFICULTY_ORDER, setDifficulty, CHARACTERS, actionCode, carryMax, AMMO_BOX_SHARE, ENEMY_TYPES, ENEMY_RT } from './config.js?v=mx5ek3io';
+import { ROOMS, START_ROOM, INTERIOR_COUNT, INTERIOR_DESIGNS } from './rooms.js?v=mx5ek3io';
+import { Input } from './input.js?v=mx5ek3io';
+import { UI } from './ui.js?v=mx5ek3io';
+import { Collision } from './collision.js?v=mx5ek3io';
+import { Player } from './player.js?v=mx5ek3io';
+import { Enemy } from './enemy.js?v=mx5ek3io';
+import { loadSprites, loadImage, makePlaceholderBg, drawSprite } from './assets.js?v=mx5ek3io';
+import { drawText, drawTextCentered } from './font.js?v=mx5ek3io';
+import { DIR_VEC, clamp, rectsOverlap, bulletBox, parseRoomId, parseClock, formatClock } from './util.js?v=mx5ek3io';
+import { deathLength } from './player.js?v=mx5ek3io';
+import { SFX_EVENTS, SFX_DEFAULTS, SFX_LIMITS, SFX_CHANNEL, SFX_FALLBACK, SFX_SELF_CUT } from './sfx.js?v=mx5ek3io';
+import { isGasRoom, drawGas, gasMaskOn } from './gas.js?v=mx5ek3io';
+import { ELECTRIC, drawElectric, electricHit, electricCell, autoElectricCell } from './electric.js?v=mx5ek3io';
+import { drawWaterMotion } from './waterrip.js?v=mx5ek3io';
+import { drawDesertFx } from './desert.js?v=mx5ek3io';
+import { drawGasMist } from './gasfx.js?v=mx5ek3io';
+import { waterTick, waterKindAt, loadWaterArt, autoWaterKind, isWaterRoom, drawWaterFix } from './water.js?v=mx5ek3io';
+import { offsetOf, loadAnimData, buildCatalog, ANIM, setOffset, ticksOf, setTicks, defaultOffset } from './anims.js?v=mx5ek3io';
+import { TRUCK, setTruckText, isTruckId, normTruck, truckDefaultCollision, truckEnter, truckTick, truckShake, truckFadeDraw } from './truck.js?v=mx5ek3io';
+import { isElevatorId, elevatorEnter, elevatorTick, drawElevator, loadElevatorSprite } from './elevator.js?v=mx5ek3io';
+import { DEMO, resolveType, TEXT, BOSS_TRACK, PLAYER_LOOKS, DOOR_TOUCH, PRISONER_HURT, KSS_TRACKS, LOOP_ALWAYS_ROOMS, DESERT_LOOPS, XCVR_AUDIO, ALERT_MUSIC, PAUSE_MUSIC, HURT, TRAP_AUDIO, PICKUP_TRACK, PUNCH_DOOR_TRACK, OPTIONS_MUSIC } from './config.js?v=mx5ek3io';
+import { parseScript, scriptToText, scriptInfo, stepTicksForPath } from './script.js?v=mx5ek3io';
+import { drawPanels, handlePanelClick } from './panels.js?v=mx5ek3io';
+import { INTRO, introShowing } from './intro.js?v=mx5ek3io';
+import { firstRunNeeded, loadFirstRunArt, newFirstRunMenu } from './firstrun.js?v=mx5ek3io';
+import { newMenu, menuUpdate, menuPointer, menuWheel, drawMenu, saveMenuUpdate, saveMenuPointer, drawSaveMenu, loadTitleLogos } from './menu.js?v=mx5ek3io';
+import { buildSave, writeSave, readSave, listSaves, SLOTS, slotLabel } from './save.js?v=mx5ek3io';
+import { installCoop, mirroredBox } from './coop.js?v=mx5ek3io';
+import { installArena } from './arenaglue.js?v=mx5ek3io';
+import { newPauseMenu, pauseMenuUpdate, pauseMenuPointer, drawPauseMenu } from './pausemenu.js?v=mx5ek3io';
+import { START_ITEMS, EQUIP_LIST, WEAPON_LIST, PICKUPS, REGROWS, EDITOR_ITEM_GROUPS, PRISONER_PALETTES, RANK_POINTS_PER_RANK, MAX_RANK, PRISONER_FRAME_TICKS, prisonerImage, isPrisonerId, isCardId, isDoorId, isPunchDoorId, hasDoorLooks, DOOR_LOOKS, isTrapId, isBridgeId, isLaserId, isWindId, isCentredId, itemSprite } from './inventory.js?v=mx5ek3io';
+import { trapFloor, trapBricks, litPic } from './trapart.js?v=mx5ek3io';
+import { loadControls, loadAudio, loadVersion, loadRoomLoops, loadHudClock, loadMusicSource, loadMapSkin, loadMsgOpts, loadHelperArrows, loadUnlocks, saveUnlocks, loadFixes, loadPalettePick, loadHeadPick } from './controls.js?v=mx5ek3io';
+import { HEAD_IDS } from './looks.js?v=mx5ek3io';
+import { setVersion, setTextTable, textTableData, newTextFor, setNewText, moveNewText, normText } from './versions.js?v=mx5ek3io';
+import { collectTexts, checkText, textToRows } from './textlist.js?v=mx5ek3io';
+import { loadDifficultyData } from './difficulty.js?v=mx5ek3io';
+import { Crt, loadCrt } from './crt.js?v=mx5ek3io';
+import { loadUp } from './upscale.js?v=mx5ek3io';
+import { loadFx } from './screenfx.js?v=mx5ek3io';
+import { drawNight } from './night.js?v=mx5ek3io';
+import { SW, updateWeather } from './snowweather.js?v=mx5ek3io';
+import { drawShock, shockOffset } from './shock.js?v=mx5ek3io';
+import { windRect } from './wind.js?v=mx5ek3io';
+import { drawWetFeet } from './wetfeet.js?v=mx5ek3io';
+import { drawSnowWind } from './snowwind.js?v=mx5ek3io';
+import { startText, textUpdate, drawTextBox } from './textbox.js?v=mx5ek3io';
+import { normCalls } from '../tools/dataformat.js?v=mx5ek3io';
+import { setSharedTexts, SHARED, sharedCodes, sharedData, sharedLines, makeSharedCode } from './sharedtext.js?v=mx5ek3io';
+import { CALL_LIB, setCallLibrary, callLibraryData, migrateInlineCalls, effectiveCalls, libraryCodes, libraryCall, addCall, setCallPages, makeCode, autoLabel, roomsUsing } from './calls.js?v=mx5ek3io';
+import { newTransceiver, xcvrUpdate, roomHasCall, drawTransceiver, openTransceiver, closeTransceiver, roomCall, callKey, callPending, DEFAULT_CONTACTS, DEFAULT_LATER, CALLER_NAMES, switchFrequencies, CALLERS, wrapCall, CALL_COLS, CALL_ROWS } from './transceiver.js?v=mx5ek3io';
+import { NsfAudio } from './nsf.js?v=mx5ek3io';
+import { decodeAudio } from './mp3.js?v=mx5ek3io';
+import { VERSUS } from './versus.js?v=mx5ek3io';
+import { EXTRA, treeBg, roomAnimName } from './treeanim.js?v=mx5ek3io';
+import { ScoreBook, makeRunRecord } from './scores.js?v=mx5ek3io';
 
 // The play-only build (tools/build-play.mjs) sets window.__BUILD with all images
 // and room data baked in, and leaves the editors out.
@@ -824,6 +824,15 @@ class World {
   openCoop() {
     if (DEMO) { openP2pDialog(this); return; } // the demo: co-op straight between the players, no server (src/p2p.js)
     const el = document.getElementById('coop');
+    if (el) el.hidden = false;
+    this.dialogOpen = true;
+    // two ways to connect: WebSocket (the game server relays, this dialog) or WebRTC (straight between the players, no server: src/p2p.js). A switch in each dialog goes to the other.
+  }
+  switchCoopMode(to) {
+    const el = document.getElementById('coop');
+    if (to === 'rtc') { if (el) el.hidden = true; openP2pDialog(this, { onSwitch: () => this.switchCoopMode('ws'), switchLabel: 'WEBSOCKET (SERVER)' }); return; }
+    const p2p = document.getElementById('p2p');
+    if (p2p) p2p.hidden = true;
     if (el) el.hidden = false;
     this.dialogOpen = true;
   }
@@ -3936,7 +3945,8 @@ function setupCoopDialog(world) {
     world.coopConnect(host, q('coopPort').value || '8080');
     refresh();
   };
-  q('coopOffBtn').onclick = () => { world.coopDisconnect(); refresh(); };
+  q('coopOffBtn').onclick = () => { world.coopDisconnect(); if (world.p2pHost) { world.p2pHost.shutdown(); world.p2pHost = null; } refresh(); };
+  q('coopModeRtc').onclick = () => world.switchCoopMode('rtc'); // WebRTC: straight between the players (src/p2p.js)
   q('coopCloseBtn').onclick = close;
   setInterval(refresh, 500);
 }

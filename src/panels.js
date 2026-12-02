@@ -5,15 +5,15 @@
 // Everything is drawn in canvas pixels; buttons register themselves in world.buttons each
 // frame and are clicked through handlePanelClick (mouse).
 // ---------------------------------------------------------------------------
-import { GAME_W, GAME_H, SIDE_PAD, RULES, TICK_RATE } from './config.js';
-import { fmtClock } from './scores.js';
-import { drawText, drawTextCentered } from './font.js';
-import { clamp } from './util.js';
-import { drawIcon, itemSprite, menuSprite } from './inventory.js';
-import { drawFont, drawFontCentered } from './fontsheet.js';
-import { callLight } from './transceiver.js';
-import { hudNew, hudPanel, HUD_SIDE, HUD_BTN } from './hudstyle.js';
-import { MAP_COLORS, roomInfo, colorOf, blinkColor, partnerSpots, visibleRooms, sideInfo, branchDir } from './mapview.js';
+import { GAME_W, GAME_H, SIDE_PAD, RULES, TICK_RATE } from './config.js?v=mx5ek3io';
+import { fmtClock } from './scores.js?v=mx5ek3io';
+import { drawText, drawTextCentered } from './font.js?v=mx5ek3io';
+import { clamp } from './util.js?v=mx5ek3io';
+import { drawIcon, itemSprite, menuSprite } from './inventory.js?v=mx5ek3io';
+import { drawFont, drawFontCentered } from './fontsheet.js?v=mx5ek3io';
+import { callLight } from './transceiver.js?v=mx5ek3io';
+import { hudNew, hudPanel, HUD_SIDE, HUD_BTN } from './hudstyle.js?v=mx5ek3io';
+import { MAP_COLORS, roomInfo, colorOf, blinkColor, partnerSpots, visibleRooms, sideInfo, branchDir } from './mapview.js?v=mx5ek3io';
 
 const W = SIDE_PAD;
 const LINE = '#ffffff';

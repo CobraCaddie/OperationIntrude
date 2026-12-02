@@ -6,11 +6,11 @@
 //  - a PANEL (electric rooms: src/electric.js). The missile is the weapon that destroys panels: the explosion square (32x32) touching a panel does it.
 // The bang is heard: every guard still alive goes into his grace period. Pictures: assets/sprites/effects/missile_down|up|left|right.png
 // (8x16 or 16x8; blue was the see-through colour in the sheet). Everything you may want to change is in MISSILE below.
-import { loadImage } from './assets.js';
-import { carryMax, PRISONER_HURT } from './config.js';
-import { itemSprite } from './inventory.js';
-import { MINE } from './mines.js';
-import { panelBlast, panelHit } from './electric.js';
+import { loadImage } from './assets.js?v=mx5ek3io';
+import { carryMax, PRISONER_HURT } from './config.js?v=mx5ek3io';
+import { itemSprite } from './inventory.js?v=mx5ek3io';
+import { MINE } from './mines.js?v=mx5ek3io';
+import { panelBlast, panelHit } from './electric.js?v=mx5ek3io';
 
 export const MISSILE = {
   speed: 2, // pixels a tick (measured from the footage: 2 pixels every tick)

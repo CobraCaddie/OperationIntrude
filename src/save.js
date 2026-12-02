@@ -17,7 +17,7 @@
 //     }
 //   }
 // ---------------------------------------------------------------------------
-import { RULES } from './config.js';
+import { RULES } from './config.js?v=mx5ek3io';
 
 export const SAVE_VERSION = 1;
 const LS_KEY = 'stealthgame.save.v1';

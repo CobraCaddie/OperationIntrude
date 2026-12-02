@@ -9,19 +9,19 @@
 //   ar_take a pickup was taken           ar_door a door opened           ar_hit  a punch / bullet / mine landed on YOUR body (the victim decides)
 //   ar_kill who killed whom (the kill feed, and the killer's computer scores)      ar_leave  somebody quit
 // ---------------------------------------------------------------------------
-import { GAME_W, GAME_H, SIDE_PAD, KEYS, actionCode, PICKUP_TRACK, TICK_RATE } from './config.js';
-import { ALL_ARENA_LEVELS as ARENA_LEVELS } from './arenalevels.js';
-import { ArenaSim } from './arenasim.js';
-import { Bot } from './arenabots.js';
-import { Player } from './player.js';
-import { loadImage, makePlaceholderBg } from './assets.js';
-import { drawFont, drawFontCentered, fontWidth } from './fontsheet.js';
-import { drawText } from './font.js';
-import { itemSprite, menuSprite } from './inventory.js';
-import { drawMines, drawBlasts } from './mines.js';
-import { offsetOf } from './anims.js';
-import { drawPistol } from './panels.js';
-import { ARENA } from './arena.js';
+import { GAME_W, GAME_H, SIDE_PAD, KEYS, actionCode, PICKUP_TRACK, TICK_RATE } from './config.js?v=mx5ek3io';
+import { ALL_ARENA_LEVELS as ARENA_LEVELS } from './arenalevels.js?v=mx5ek3io';
+import { ArenaSim } from './arenasim.js?v=mx5ek3io';
+import { Bot } from './arenabots.js?v=mx5ek3io';
+import { Player } from './player.js?v=mx5ek3io';
+import { loadImage, makePlaceholderBg } from './assets.js?v=mx5ek3io';
+import { drawFont, drawFontCentered, fontWidth } from './fontsheet.js?v=mx5ek3io';
+import { drawText } from './font.js?v=mx5ek3io';
+import { itemSprite, menuSprite } from './inventory.js?v=mx5ek3io';
+import { drawMines, drawBlasts } from './mines.js?v=mx5ek3io';
+import { offsetOf } from './anims.js?v=mx5ek3io';
+import { drawPistol } from './panels.js?v=mx5ek3io';
+import { ARENA } from './arena.js?v=mx5ek3io';
 
 const DEATH_SOUND_SECONDS = 4; // the death sound is cut after this long
 

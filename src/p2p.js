@@ -38,11 +38,20 @@ function gathered(pc, ms = 4000) { // wait until every way to reach this compute
 }
 
 // ---- a data channel that looks like a WebSocket (and splits / joins big messages) ----
+const LINK = { rx: 0, tx: 0, rtt: null, lastRx: 0, rawIn: 0 }; // what this page's links did: messages in / out, and the round trip of the link's own test ping (below)
 function chunked(channel, onText) {
   let parts = null, size = 0;
+  // the link's own test ping (not the game's): every second each side sends \u0002p<time>, the other answers \u0002q<time>. It shows whether the channel itself works in BOTH directions, whatever the game does.
+  const timer = setInterval(() => { if (channel.readyState === 'open') { try { channel.send('\u0002p' + Date.now()); } catch { /* full */ } } else if (channel.readyState === 'closed') clearInterval(timer); }, 1000);
   channel.onmessage = (e) => {
     const d = e.data;
     if (typeof d !== 'string') return;
+    LINK.rx++; LINK.lastRx = Date.now();
+    if (d.charCodeAt(0) === 2) { // the link's test ping
+      LINK.rawIn++;
+      if (d[1] === 'p') { try { channel.send('\u0002q' + d.slice(2)); } catch { /* full */ } } else if (d[1] === 'q') LINK.rtt = Math.max(0, Date.now() - Number(d.slice(2)));
+      return;
+    }
     if (d.length > MAX_MSG) return;
     if (d.charCodeAt(0) !== 1) return onText(d); // a whole message
     const m = /^\u0001(\d+)\/(\d+):/.exec(d); // a piece: \u0001 i/n : data
@@ -58,6 +67,7 @@ function chunked(channel, onText) {
   };
   return (text) => {
     if (channel.readyState !== 'open') return;
+    LINK.tx++;
     if (text.length <= CHUNK) return channel.send(text);
     const n = Math.ceil(text.length / CHUNK);
     for (let i = 0; i < n; i++) channel.send(`\u0001${i}/${n}:${text.slice(i * CHUNK, (i + 1) * CHUNK)}`);
@@ -146,7 +156,8 @@ async function linkInfo() {
     const st = await pc.getStats(); const byId = new Map(); st.forEach((r) => byId.set(r.id, r));
     st.forEach((r) => { if (r.type === 'candidate-pair' && (r.nominated || r.selected) && r.state === 'succeeded') { const l = byId.get(r.localCandidateId), m = byId.get(r.remoteCandidateId); path = ` ${(l && l.candidateType) || '?'}/${(m && m.candidateType) || '?'}`; } });
   } catch { /* no stats */ }
-  return `LINK ${pc.connectionState}${path}`.toUpperCase();
+  const ago = LINK.lastRx ? `${Math.round((Date.now() - LINK.lastRx) / 1000)}S AGO` : 'NEVER';
+  return `LINK ${pc.connectionState}${path} TEST-PING ${LINK.rtt === null ? 'NONE' : LINK.rtt + 'MS'} IN ${LINK.rx} OUT ${LINK.tx} LAST ${ago}`.toUpperCase();
 }
 let wake = null;
 async function keepAwake() { // a phone that goes to sleep stops answering: ask it to stay on while connected
@@ -205,7 +216,7 @@ export function openP2pDialog(world, opts = {}) { // opts.onSwitch: the full gam
     setInterval(async () => {
       const s = el.querySelector('#p2pStatus'); if (el.hidden || !s || s.dataset.err) return;
       let t = world.net ? `${world.coopLabel()}${world.net.id ? ` - YOU ARE PLAYER ${world.net.id}` : ''}` : 'NOT CONNECTED';
-      if (world.net && /STALLED|CONNECTING/.test(world.coopLabel())) { const li = await linkInfo(); if (li) t += `  [${li}]`; } // (stalled: say what the link itself reports)
+      if (world.net) { const li = await linkInfo(); if (li) t += `  [${li}]`; } // (what the link itself reports: helps when a connection misbehaves)
       s.textContent = t;
     }, 500);
   }

@@ -8,14 +8,14 @@
 // Once one is picked, the flag below is saved and the screen never comes back, unless ALL the saved settings of the game are removed
 // (clear the browser's site data for the game). A player who already has settings from an older copy is never shown it.
 // ---------------------------------------------------------------------------
-import { GAME_W, SIDE_PAD, KEYS } from './config.js';
-import { drawFont, drawFontCentered } from './fontsheet.js';
-import { loadImage } from './assets.js';
-import { hudNew, hudPanel } from './hudstyle.js';
-import { saveVersion, saveFixes, saveMsgOpts, FIX_DEFAULTS, EXTRA_FIXES, MSG_KINDS } from './controls.js';
-import { saveCrt } from './crt.js';
-import { setVersion } from './versions.js';
-import { EXTRA } from './treeanim.js';
+import { GAME_W, SIDE_PAD, KEYS } from './config.js?v=mx5ek3io';
+import { drawFont, drawFontCentered } from './fontsheet.js?v=mx5ek3io';
+import { loadImage } from './assets.js?v=mx5ek3io';
+import { hudNew, hudPanel } from './hudstyle.js?v=mx5ek3io';
+import { saveVersion, saveFixes, saveMsgOpts, FIX_DEFAULTS, EXTRA_FIXES, MSG_KINDS } from './controls.js?v=mx5ek3io';
+import { saveCrt } from './crt.js?v=mx5ek3io';
+import { setVersion } from './versions.js?v=mx5ek3io';
+import { EXTRA } from './treeanim.js?v=mx5ek3io';
 
 const TOTAL_W = GAME_W + SIDE_PAD * 2;
 const LS_FIRST = 'stealthgame.firstrun.v1';

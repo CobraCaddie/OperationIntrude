@@ -10,7 +10,7 @@
 //   * human-like: a reaction delay when somebody comes into view, aim that is sometimes a little off, short stops to "think", the odd
 //     sidestep, bursts instead of non-stop fire, and a mine now and then in a doorway - but it does not stand still and die.
 // ---------------------------------------------------------------------------
-import { ARENA } from './arena.js';
+import { ARENA } from './arena.js?v=mx5ek3io';
 
 export const BOT = {
   replanTicks: 45, // how often the way is worked out again

@@ -5,9 +5,9 @@
 //   ar_lobby  player 1 -> everybody   what the lobby looks like: characters, who is ready, bots      ar_char / ar_ready  the others -> player 1
 //   ar_start  player 1 -> everybody   START: the players, the bots, the characters and the level
 // ---------------------------------------------------------------------------
-import { ArenaGame, ARENA_CHARACTERS, ARENA_LEVEL_LIST } from './arenagame.js';
-import { newMenu } from './menu.js';
-import { ARENA } from './arena.js';
+import { ArenaGame, ARENA_CHARACTERS, ARENA_LEVEL_LIST } from './arenagame.js?v=mx5ek3io';
+import { newMenu } from './menu.js?v=mx5ek3io';
+import { ARENA } from './arena.js?v=mx5ek3io';
 
 const LOBBY_EVERY = 60; // ticks between the lobby repeats (changes go out at once)
 
