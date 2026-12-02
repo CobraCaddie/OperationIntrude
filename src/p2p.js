@@ -118,13 +118,14 @@ export class P2pHost {
     const id = this.freeId();
     if (!id || this.offers.size + this.clients.size >= MAX_PLAYERS) throw new Error('THE GAME IS FULL');
     const pc = new RTCPeerConnection({ iceServers: ICE });
+    linkPc = pc;
     const ch = pc.createDataChannel('coop');
     const token = {}; this.offers.add(token);
     const me = { send: null, close: () => { try { pc.close(); } catch { /* gone */ } } };
     let joined = 0;
     const text = chunked(ch, (t) => this.route(joined, t));
     me.send = text;
-    ch.onopen = () => { this.offers.delete(token); joined = this.freeId() || 0; if (!joined) { me.close(); return; } this.join(joined, me); };
+    ch.onopen = () => { keepAwake(); this.offers.delete(token); joined = this.freeId() || 0; if (!joined) { me.close(); return; } this.join(joined, me); };
     const gone = () => { this.offers.delete(token); if (joined) this.drop(joined, me); joined = 0; };
     ch.onclose = gone;
     pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed' || pc.connectionState === 'closed') gone(); };
@@ -136,17 +137,35 @@ export class P2pHost {
   shutdown() { for (const c of [...this.clients.values()]) { try { c.close && c.close(); } catch { /* gone */ } } this.clients.clear(); }
 }
 
+// ---- what the link is doing (shown in the dialog when something is wrong) and keeping a phone awake ----
+let linkPc = null; // the most recent connection made on this page
+async function linkInfo() {
+  const pc = linkPc; if (!pc) return '';
+  let path = '';
+  try {
+    const st = await pc.getStats(); const byId = new Map(); st.forEach((r) => byId.set(r.id, r));
+    st.forEach((r) => { if (r.type === 'candidate-pair' && (r.nominated || r.selected) && r.state === 'succeeded') { const l = byId.get(r.localCandidateId), m = byId.get(r.remoteCandidateId); path = ` ${(l && l.candidateType) || '?'}/${(m && m.candidateType) || '?'}`; } });
+  } catch { /* no stats */ }
+  return `LINK ${pc.connectionState}${path}`.toUpperCase();
+}
+let wake = null;
+async function keepAwake() { // a phone that goes to sleep stops answering: ask it to stay on while connected
+  try { if (navigator.wakeLock && !wake) { wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', () => { wake = null; }); } } catch { /* refused */ }
+}
+if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (!document.hidden && linkPc && linkPc.connectionState === 'connected') keepAwake(); });
+
 // ---- the friend's side: the host's code in, a reply code out, and a socket for src/net.js ----
 export async function joinHost(hostCode) {
   const o = await decodeCode(hostCode);
   if (o.k !== 'o') throw new Error('THAT IS NOT A HOST CODE');
   const pc = new RTCPeerConnection({ iceServers: ICE });
+  linkPc = pc;
   const ws = new FakeSocket();
   pc.ondatachannel = (e) => {
     const ch = e.channel;
     ws.sendText = chunked(ch, (t) => ws._text(t));
     ws.closer = () => { try { ch.close(); pc.close(); } catch { /* gone */ } };
-    ch.onopen = () => ws._open();
+    ch.onopen = () => { keepAwake(); ws._open(); };
     ch.onclose = () => ws._closed();
   };
   pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed' || pc.connectionState === 'closed') ws._closed(); };
@@ -174,7 +193,7 @@ const CSS = `
 #p2p .err{color:#ff9a8a}
 `;
 
-export function openP2pDialog(world) {
+export function openP2pDialog(world, opts = {}) { // opts.onSwitch: the full game offers a way back to its WebSocket (server) dialog
   let el = document.getElementById('p2p');
   if (!el) {
     const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
@@ -183,7 +202,12 @@ export function openP2pDialog(world) {
     document.body.appendChild(el);
     el.querySelector('#p2pClose').onclick = () => { el.hidden = true; world.dialogOpen = false; const c = document.getElementById('game'); if (c) c.focus(); };
     el.querySelector('#p2pOff').onclick = () => { world.coopDisconnect(); if (world.p2pHost) { world.p2pHost.shutdown(); world.p2pHost = null; } show('menu'); };
-    setInterval(() => { const s = el.querySelector('#p2pStatus'); if (!el.hidden && s && !s.dataset.err) s.textContent = world.net ? `${world.coopLabel()}${world.net.id ? ` - YOU ARE PLAYER ${world.net.id}` : ''}` : 'NOT CONNECTED'; }, 500);
+    setInterval(async () => {
+      const s = el.querySelector('#p2pStatus'); if (el.hidden || !s || s.dataset.err) return;
+      let t = world.net ? `${world.coopLabel()}${world.net.id ? ` - YOU ARE PLAYER ${world.net.id}` : ''}` : 'NOT CONNECTED';
+      if (world.net && /STALLED|CONNECTING/.test(world.coopLabel())) { const li = await linkInfo(); if (li) t += `  [${li}]`; } // (stalled: say what the link itself reports)
+      s.textContent = t;
+    }, 500);
   }
   el.hidden = false; world.dialogOpen = true;
   const body = el.querySelector('#p2pBody'), status = el.querySelector('#p2pStatus');
@@ -194,9 +218,10 @@ export function openP2pDialog(world) {
       const on = Boolean(world.net && world.net.id);
       body.innerHTML = `<p>No server needed: you connect straight to your friend by swapping two short codes (in a chat, a message ...).</p>
         <p class="err" style="color:#ffd08a">A code contains your IP address: only share it with people you trust, and not in a public place.</p>
-        <div class="row"><button type="button" id="p2pHost">I'M HOSTING</button><button type="button" id="p2pJoin">I'M JOINING</button></div>${on ? '<p>You are connected. Close this window to play.</p>' : ''}`;
+        <div class="row"><button type="button" id="p2pHost">I'M HOSTING</button><button type="button" id="p2pJoin">I'M JOINING</button></div>${opts.onSwitch ? '<div class="row"><button type="button" id="p2pSwitch">SWITCH TO ' + opts.switchLabel + '</button></div>' : ''}${on ? '<p>You are connected. Close this window to play.</p>' : ''}`;
       body.querySelector('#p2pHost').onclick = () => show('host');
       body.querySelector('#p2pJoin').onclick = () => show('join');
+      if (opts.onSwitch) body.querySelector('#p2pSwitch').onclick = () => opts.onSwitch();
     } else if (what === 'host') {
       body.innerHTML = `<div class="step">1. Send this code to your friend</div><textarea id="p2pOut" readonly placeholder="making the code..."></textarea>
         <div class="row"><button type="button" id="p2pCopy" disabled>COPY CODE</button></div>
