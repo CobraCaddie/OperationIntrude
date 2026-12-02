@@ -4,8 +4,8 @@
 //   fighter.step(col, input) -> events   (input: { dir, punch, shoot, equip } - what was pressed THIS tick)
 // A fighter is the logical body; src/arenagame.js copies it onto a Player to draw it.
 // ---------------------------------------------------------------------------
-import { PLAYER, GUN_TIP, BULLET_LIFT, HURT } from './config.js?v=mx5ek3io';
-import { DIR_VEC } from './util.js?v=mx5ek3io';
+import { PLAYER, GUN_TIP, BULLET_LIFT, HURT } from './config.js?v=mx5f0jo2';
+import { DIR_VEC } from './util.js?v=mx5f0jo2';
 
 export const PUNCH = { lag: 3, ticks: 17, active: 2, endWalk: 1, reach: PLAYER.punch.reach, size: PLAYER.punch.size, cooldown: PLAYER.punch.cooldown };
 export const SHOT = { cooldown: PLAYER.shot.cooldown, speed: PLAYER.shot.speed, life: 120 };

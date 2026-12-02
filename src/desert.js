@@ -2,7 +2,7 @@
 // and a few grains flung up by his feet. Everything is drawn over the finished room picture, so it works for new and old art.
 // With the snow MAP SKIN the desert rooms are snow: no wind (it is snowing), only the footprints and the flung bits, in the snow's blue palette.
 // (The option DESERT EFFECTS in OPTIONS > GRAPHICS turns it off. The preview lab for it is tools/desertlab4.js.)
-import { EXTRA } from './treeanim.js?v=mx5ek3io';
+import { EXTRA } from './treeanim.js?v=mx5f0jo2';
 
 const TAU = Math.PI * 2, T = 720, FADE = 480, PRINT_LIFE = 45;
 export const isDesertRoom = (room) => Boolean(room && room.bg && room.id >= 73 && room.id <= 76);

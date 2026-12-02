@@ -8,8 +8,8 @@
 //    (so every rebuild has its own places and its own number of piles).
 //  * ROOMS NEW leaves use the new shaded tones, ROOMS OLD the flat NES colours. About 6 of 10 leaves carry one black fleck like the leaves in the trees.
 // The ground and the trees are read from the ORIGINAL picture (room.bgOrig): its orange is the dirt, its greens are the trees (the new picture has the same layout).
-import { windAt, STEP_TICKS } from './treeanim.js?v=mx5ek3io';
-import { isSnowRoomId } from './snow.js?v=mx5ek3io';
+import { windAt, STEP_TICKS } from './treeanim.js?v=mx5f0jo2';
+import { isSnowRoomId } from './snow.js?v=mx5f0jo2';
 
 const TICK = 60;
 const OR = [200, 76, 12];

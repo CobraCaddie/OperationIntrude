@@ -3,7 +3,7 @@
 // Everything here is centred on the player's x. Standing still, the box REPLACES the player and sits on his feet (guards do not
 // see him). Walking, the box is lifted to his midsection and bobs with the steps, and only the bottom CARDBOARD.legs pixels of the
 // walking player are drawn under it (guards DO see him).
-import { VERSION } from './versions.js?v=mx5ek3io';
+import { VERSION } from './versions.js?v=mx5f0jo2';
 const art = {};
 const artMoving = {}; // the same boxes without the black shadow line (the box is lifted off the ground while he walks)
 const DARK = [52, 30, 14]; // NEW art: the darkest colour of the box is a dark brown, not pure black (like the player's palette has no pure black)

@@ -1,5 +1,5 @@
-import { TILE } from './config.js?v=mx5ek3io';
-import { isRoomId } from './util.js?v=mx5ek3io';
+import { TILE } from './config.js?v=mx5f0jo2';
+import { isRoomId } from './util.js?v=mx5f0jo2';
 
 // Optional part of a warp tile you must touch (omitted = standing on the tile is enough).
 export const WARP_EDGES = ['top', 'left', 'right', 'bottom', 'bl', 'br', 'lr']; // bl / br = corner warps: the main warp is the left (bl) / right (br) one, `alt` is the bottom one; lr = left main + right `alt`

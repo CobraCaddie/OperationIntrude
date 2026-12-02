@@ -9,7 +9,7 @@
 // roomSnapshot() / applyRoomSnapshot() so it follows the player between rooms in co-op.
 // ---------------------------------------------------------------------------
 
-import { makeBackupGuard } from './backup.js?v=mx5ek3io';
+import { makeBackupGuard } from './backup.js?v=mx5f0jo2';
 
 const r2 = (n) => Math.round(n * 100) / 100;
 

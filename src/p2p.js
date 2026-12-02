@@ -75,10 +75,12 @@ function chunked(channel, onText) {
 }
 
 class FakeSocket { // what src/net.js uses of a WebSocket
-  constructor() { this.readyState = 0; this.onopen = null; this.onmessage = null; this.onclose = null; this.onerror = null; this.sendText = () => {}; this.closer = () => {}; }
+  constructor() { this.readyState = 0; this._onopen = null; this.onmessage = null; this.onclose = null; this.onerror = null; this.sendText = () => {}; this.closer = () => {}; }
+  get onopen() { return this._onopen; }
+  set onopen(f) { this._onopen = f; if (f && this.readyState === 1) queueMicrotask(() => { if (this._onopen === f) f(); }); } // (the channel was already open when the game attached: say so now, like a real socket that is open)
   send(t) { this.sendText(t); }
   close() { if (this.readyState === 3) return; this.readyState = 3; try { this.closer(); } catch { /* gone */ } }
-  _open() { this.readyState = 1; if (this.onopen) this.onopen(); }
+  _open() { this.readyState = 1; if (this._onopen) this._onopen(); }
   _text(t) { if (this.onmessage) this.onmessage({ data: t }); }
   _closed() { if (this.readyState === 3 && !this.onclose) return; const was = this.readyState; this.readyState = 3; if (was !== 3 && this.onclose) this.onclose(); }
 }
@@ -176,7 +178,11 @@ export async function joinHost(hostCode) {
     const ch = e.channel;
     ws.sendText = chunked(ch, (t) => ws._text(t));
     ws.closer = () => { try { ch.close(); pc.close(); } catch { /* gone */ } };
-    ch.onopen = () => { keepAwake(); ws._open(); };
+    // some browsers hand over the channel already OPEN and never fire "open" for it: then the game's side of the socket must be told now, or it receives but never sends (no hello, no pings: the host sees "stalled")
+    let opened = false;
+    const opening = () => { if (opened) return; opened = true; keepAwake(); ws._open(); };
+    ch.onopen = opening;
+    if (ch.readyState === 'open') opening();
     ch.onclose = () => ws._closed();
   };
   pc.onconnectionstatechange = () => { if (pc.connectionState === 'failed' || pc.connectionState === 'closed') ws._closed(); };

@@ -10,8 +10,8 @@
 //     corners and a soft vignette. SCANLINES mode is just the beams: sharp and bright.
 // If WebGL is not available the filter simply stays off.
 // ---------------------------------------------------------------------------
-import { Upscaler, UP_MODES } from './upscale.js?v=mx5ek3io';
-import { FX_LISTS, FX_DEFAULTS } from './screenfx.js?v=mx5ek3io';
+import { Upscaler, UP_MODES } from './upscale.js?v=mx5f0jo2';
+import { FX_LISTS, FX_DEFAULTS } from './screenfx.js?v=mx5f0jo2';
 const LS_CRT = 'stealthgame.crt.v1';
 export const CRT_MODES = ['off', 'scanlines', 'crt'];
 

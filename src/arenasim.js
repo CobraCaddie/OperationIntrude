@@ -8,10 +8,10 @@
 //
 //   events:  punch | shot | mine | blast | door | take | back | hurt | kill | respawn | pickup(sfx) | hit (aimed at a body that is not mine)
 // ---------------------------------------------------------------------------
-import { ArenaMatch, ArenaPickups, ARENA, pickRespawn, startSpawns } from './arena.js?v=mx5ek3io';
-import { Fighter, stepBullet } from './arenafighter.js?v=mx5ek3io';
-import { ArenaLevel, Nav } from './arenanav.js?v=mx5ek3io';
-import { rectsOverlap } from './util.js?v=mx5ek3io';
+import { ArenaMatch, ArenaPickups, ARENA, pickRespawn, startSpawns } from './arena.js?v=mx5f0jo2';
+import { Fighter, stepBullet } from './arenafighter.js?v=mx5f0jo2';
+import { ArenaLevel, Nav } from './arenanav.js?v=mx5f0jo2';
+import { rectsOverlap } from './util.js?v=mx5f0jo2';
 
 export const TRANSITION_TICKS = 0; // ARENA: room changes are instant for every person and bot (no black screen). Set a number of ticks here to bring the black screen back (the main game uses 30)
 export const DEATH_START = 130; // a dead body starts at the fall pictures (the turning round is skipped: the respawn comes after 150 ticks)
