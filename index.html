@@ -87,8 +87,8 @@ if (!have) { try { const buf = await idb((s) => s.get('assets')); if (buf) { awa
 const qs = new URLSearchParams(location.search);
 window.__TOUCH = qs.has('touch') ? qs.get('touch') !== '0' : (matchMedia('(pointer: coarse)').matches && navigator.maxTouchPoints > 0);
 // (?v=...: GitHub Pages lets browsers keep files for a while; a new build id makes the browser fetch the game's main file and the touch controls again)
-await import('./src/main.js?v=mx5ek3io'); // (without assets it shows the ASSETS NOT FOUND screen)
-if (window.__TOUCH) import('./src/touch.js?v=mx5ek3io');
+await import('./src/main.js?v=mx5fgtzh'); // (without assets it shows the ASSETS NOT FOUND screen)
+if (window.__TOUCH) import('./src/touch.js?v=mx5fgtzh');
 if (!have) {
   const box = document.createElement('div');
   box.style.cssText = 'position:fixed;left:50%;bottom:4vh;transform:translateX(-50%);max-width:92vw;text-align:center;font:14px/1.5 system-ui,sans-serif;color:#cdd6e8;background:rgba(10,14,28,.92);border:1px solid #3a4560;border-radius:8px;padding:12px 16px';
