@@ -1,6 +1,6 @@
 // Shared by server.js and tools/import-bundle.mjs: validation + readable JSON
 // formatting for data/collision/room_<n>.json and data/enemies/room_<n>.json.
-import { INTERIOR_DESIGNS } from '../src/rooms.js?v=mx5fgtzh'; // the interior picture count lives in one place
+import { INTERIOR_DESIGNS } from '../src/rooms.js?v=mx5g0ii5'; // the interior picture count lives in one place
 
 const DIRS = ['up', 'down', 'left', 'right'];
 const OPS = ['face', 'animate', 'walk', 'wait', 'sleep', 'text', 'bosstext', 'clock', 'chance', 'loopstart', 'walkphase', 'despawn', 'hide', 'otherwise', 'cycledef', 'skipfrom'];
