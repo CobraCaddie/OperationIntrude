@@ -8,7 +8,7 @@
 // Elevator rooms never touch the map, binoculars are blocked in them, and in co-op every player has a room of
 // their own (see soloRoom in src/coop.js).
 // ---------------------------------------------------------------------------
-import { keyOutPink, loadImage } from './assets.js?v=mx5g0ii5';
+import { keyOutPink, loadImage } from './assets.js?v=mx5gra86';
 
 export const ELEVATOR = {
   speed: 0.5, // pixels per tick

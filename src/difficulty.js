@@ -12,7 +12,7 @@
 //   { "types": { "redguard": { "base": "guard", "palette": "red", "punchesToKill": 5, "bulletsToKill": 2 } },
 //     "difficulty": { "hard": { "enemyRunSpeed": 1.1, "guards": { "swap": { "guard": "redguard" } } } } }
 // ---------------------------------------------------------------------------
-import { RULES, DIFFICULTIES, ENEMY_TYPES, setDifficulty, clearTypeCache } from './config.js?v=mx5g0ii5';
+import { RULES, DIFFICULTIES, ENEMY_TYPES, setDifficulty, clearTypeCache } from './config.js?v=mx5gra86';
 
 const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
 function merge(a, b) {

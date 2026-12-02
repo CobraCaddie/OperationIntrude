@@ -4,8 +4,8 @@
 //   ArenaLevel   rooms with collision + doors, the warp rule (the main game's touchedWarp), a spot-finder
 //   Nav          a breadth-first map of the whole level on an 8 px grid, for the bots (and the tests: is everything reachable?)
 // ---------------------------------------------------------------------------
-import { Collision } from './collision.js?v=mx5g0ii5';
-import { TILE, PLAYER } from './config.js?v=mx5g0ii5';
+import { Collision } from './collision.js?v=mx5gra86';
+import { TILE, PLAYER } from './config.js?v=mx5gra86';
 
 const W = 256, H = 192, CELL = 8, CW = W / CELL, CH = H / CELL;
 const BOXW = PLAYER.hitbox.w, BOXH = PLAYER.hitbox.h;

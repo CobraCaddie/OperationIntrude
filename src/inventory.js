@@ -4,7 +4,7 @@
 // The icons are simple placeholders (drawn in code) until real art exists.
 // Give yourself things while testing from the browser console:  game.give('silencer')  game.give('rations', 5)
 // ---------------------------------------------------------------------------
-import { drawFont } from './fontsheet.js?v=mx5g0ii5';
+import { drawFont } from './fontsheet.js?v=mx5gra86';
 
 export const WEAPON_LIST = [
   { id: 'pistol', label: 'HAND GUN', col: 0 },

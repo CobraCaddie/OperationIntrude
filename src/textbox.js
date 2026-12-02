@@ -7,12 +7,12 @@
 //    (or goes straight to the next window if the script has another text right after).
 //  * Everything (player, guards, bullets, alert timers) stands still while a window is up.
 // ---------------------------------------------------------------------------
-import { KEYS, TEXT, XCVR_AUDIO } from './config.js?v=mx5g0ii5';
-import { drawFont } from './fontsheet.js?v=mx5g0ii5';
-import { scriptLines } from './versions.js?v=mx5g0ii5';
-import { sharedLines } from './sharedtext.js?v=mx5g0ii5';
-import { BIG_TEXT_ROWS } from './script.js?v=mx5g0ii5';
-import { hudNew, hudPanel } from './hudstyle.js?v=mx5g0ii5';
+import { KEYS, TEXT, XCVR_AUDIO } from './config.js?v=mx5gra86';
+import { drawFont } from './fontsheet.js?v=mx5gra86';
+import { scriptLines } from './versions.js?v=mx5gra86';
+import { sharedLines } from './sharedtext.js?v=mx5gra86';
+import { BIG_TEXT_ROWS } from './script.js?v=mx5gra86';
+import { hudNew, hudPanel } from './hudstyle.js?v=mx5gra86';
 
 const BORDER = 2;
 const W = 170; // white border box (the picture you sent, divided by 3)

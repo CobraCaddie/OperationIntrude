@@ -3,13 +3,13 @@
 // The game is frozen while it is open. Up/down/left/right move, Enter / button 1 selects, Esc / button 2 goes
 // back (from MODE SELECT it closes the menu), W again closes it from anywhere.
 // ---------------------------------------------------------------------------
-import { hudNew, hudPanel } from './hudstyle.js?v=mx5g0ii5';
-import { SIDE_PAD, GAME_W, GAME_H, KEYS, actionCode } from './config.js?v=mx5g0ii5';
-import { PLAYER } from './config.js?v=mx5g0ii5';
-import { drawFont, drawFontCentered, fontWidth } from './fontsheet.js?v=mx5g0ii5';
-import { WEAPON_LIST, OPTION_LIST, EQUIP_LIST, drawIcon, itemSprite, menuSprite } from './inventory.js?v=mx5g0ii5';
-import { MAP_COLORS, roomInfo, colorOf, blinkColor, partnerSpots, visibleRooms, visibleSections, sideInfo, branchDir } from './mapview.js?v=mx5g0ii5';
-import { mapRoom, hereColor } from './panels.js?v=mx5g0ii5';
+import { hudNew, hudPanel } from './hudstyle.js?v=mx5gra86';
+import { SIDE_PAD, GAME_W, GAME_H, KEYS, actionCode } from './config.js?v=mx5gra86';
+import { PLAYER } from './config.js?v=mx5gra86';
+import { drawFont, drawFontCentered, fontWidth } from './fontsheet.js?v=mx5gra86';
+import { WEAPON_LIST, OPTION_LIST, EQUIP_LIST, drawIcon, itemSprite, menuSprite } from './inventory.js?v=mx5gra86';
+import { MAP_COLORS, roomInfo, colorOf, blinkColor, partnerSpots, visibleRooms, visibleSections, sideInfo, branchDir } from './mapview.js?v=mx5gra86';
+import { mapRoom, hereColor } from './panels.js?v=mx5gra86';
 
 const X0 = SIDE_PAD; // left edge of the game area on the canvas
 const WHITE = '#fcfcfc';

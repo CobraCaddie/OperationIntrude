@@ -8,14 +8,14 @@
 // Once one is picked, the flag below is saved and the screen never comes back, unless ALL the saved settings of the game are removed
 // (clear the browser's site data for the game). A player who already has settings from an older copy is never shown it.
 // ---------------------------------------------------------------------------
-import { GAME_W, SIDE_PAD, KEYS } from './config.js?v=mx5g0ii5';
-import { drawFont, drawFontCentered } from './fontsheet.js?v=mx5g0ii5';
-import { loadImage } from './assets.js?v=mx5g0ii5';
-import { hudNew, hudPanel } from './hudstyle.js?v=mx5g0ii5';
-import { saveVersion, saveFixes, saveMsgOpts, FIX_DEFAULTS, EXTRA_FIXES, MSG_KINDS } from './controls.js?v=mx5g0ii5';
-import { saveCrt } from './crt.js?v=mx5g0ii5';
-import { setVersion } from './versions.js?v=mx5g0ii5';
-import { EXTRA } from './treeanim.js?v=mx5g0ii5';
+import { GAME_W, SIDE_PAD, KEYS } from './config.js?v=mx5gra86';
+import { drawFont, drawFontCentered } from './fontsheet.js?v=mx5gra86';
+import { loadImage } from './assets.js?v=mx5gra86';
+import { hudNew, hudPanel } from './hudstyle.js?v=mx5gra86';
+import { saveVersion, saveFixes, saveMsgOpts, FIX_DEFAULTS, EXTRA_FIXES, MSG_KINDS } from './controls.js?v=mx5gra86';
+import { saveCrt } from './crt.js?v=mx5gra86';
+import { setVersion } from './versions.js?v=mx5gra86';
+import { EXTRA } from './treeanim.js?v=mx5gra86';
 
 const TOTAL_W = GAME_W + SIDE_PAD * 2;
 const LS_FIRST = 'stealthgame.firstrun.v1';

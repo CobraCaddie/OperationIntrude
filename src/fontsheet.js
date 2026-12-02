@@ -3,7 +3,7 @@
 // Layout of the sheet: A-M, N-Z, 1-9 0, then  . ? ! , ' '' - ... #  then the star.
 // Lowercase = uppercase. '"' draws the double tick (''), '…' the three dots, '*' the star.
 // ---------------------------------------------------------------------------
-import { hudNew } from './hudstyle.js?v=mx5g0ii5';
+import { hudNew } from './hudstyle.js?v=mx5gra86';
 
 const SRC = {
  "A": [

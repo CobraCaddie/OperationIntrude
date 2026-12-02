@@ -38,7 +38,7 @@ function gathered(pc, ms = 4000) { // wait until every way to reach this compute
 }
 
 // ---- a data channel that looks like a WebSocket (and splits / joins big messages) ----
-const LINK = { rx: 0, tx: 0, rtt: null, lastRx: 0, rawIn: 0, err: '', sock: null, opens: 0 }; // what this page's links did: messages in / out, and the round trip of the link's own test ping (below)
+const LINK = { rx: 0, tx: 0, rtt: null, lastRx: 0, rawIn: 0, err: '', sock: null, opens: 0, calls: 0, heal: 0, openAt: 0 }; // what this page's links did: messages in / out, and the round trip of the link's own test ping (below)
 function chunked(channel, onText, onAlive) {
   let parts = null, size = 0;
   // the link's own test ping (not the game's): every second each side sends \u0002p<time>, the other answers \u0002q<time>. It shows whether the channel itself works in BOTH directions, whatever the game does.
@@ -82,7 +82,7 @@ class FakeSocket { // what src/net.js uses of a WebSocket
   get onopen() { return this._onopen; }
   set onopen(f) { this._onopen = f; if (f && this.readyState === 1) queueMicrotask(() => { if (this._onopen === f) this._fireOpen(); }); } // (the channel was already open when the game attached: say so now, like a real socket that is open)
   _fireOpen() { if (this._fired) return; this._fired = true; LINK.opens++; try { if (this._onopen) this._onopen(); } catch (e) { LINK.err = String((e && e.message) || e).slice(0, 60); console.error(e); } }
-  send(t) { this.sendText(t); }
+  send(t) { LINK.calls++; this.sendText(t); }
   close() { if (this._rs === 3) return; this._rs = 3; try { this.closer(); } catch { /* gone */ } }
   _open() { this._rs = 1; this._fireOpen(); }
   _text(t) { if (this.onmessage) this.onmessage({ data: t }); }
@@ -91,12 +91,12 @@ class FakeSocket { // what src/net.js uses of a WebSocket
 
 // ---- the relay that lives in the host's page (the same rules as server.js) ----
 export class P2pHost {
-  constructor() { this.clients = new Map(); this.offers = new Set(); this.onChange = () => {}; }
+  constructor() { this.clients = new Map(); this.offers = new Set(); this.joinedAt = new Map(); this.onChange = () => {}; }
   freeId() { return [1, 2, 3, 4].find((n) => !this.clients.has(n)); }
   count() { return this.clients.size; }
   send(id, text) { const c = this.clients.get(id); if (c) { try { c.send(text); } catch { /* gone */ } } }
   join(id, c) {
-    this.clients.set(id, c);
+    this.clients.set(id, c); this.joinedAt.set(id, Date.now());
     const others = () => [...this.clients.keys()].filter((n) => n !== id);
     this.send(id, JSON.stringify({ t: 'welcome', id, peers: others() }));
     for (const o of others()) this.send(o, JSON.stringify({ t: 'peer_join', id }));
@@ -113,6 +113,7 @@ export class P2pHost {
     // never the relay's own words (welcome / peer_join ...), and always with the friend's OWN id (nobody can pose as another player)
     const h = /^\{"t":"([a-z_]+)","id":(\d+)/.exec(text.slice(0, 80));
     if (!h || RELAY_ONLY.has(h[1]) || text.length > MAX_MSG) return;
+    if (h[1] === 'hello' && h[2] === '0' && from !== 1 && Date.now() - (this.joinedAt.get(from) || 0) > 1500) { const others = [...this.clients.keys()].filter((n) => n !== from); this.send(from, JSON.stringify({ t: 'welcome', id: from, peers: others })); } // (a friend that still says id 0 long after joining never got its welcome: say it again)
     if (Number(h[2]) !== from) text = text.slice(0, h[0].length - h[2].length) + from + text.slice(h[0].length);
     let to = null;
     const mt = /^\{"t":"([a-z]+)","id":\d+,"to":(\d+)[,}]/.exec(text.slice(0, 80));
@@ -124,6 +125,7 @@ export class P2pHost {
   localSocket() {
     const ws = new FakeSocket();
     const me = { send: (t) => queueMicrotask(() => ws._text(t)) };
+    LINK.sock = ws;
     ws.sendText = (t) => this.route(1, t);
     ws.closer = () => { this.drop(1, me); for (const c of [...this.clients.values()]) { try { c.close && c.close(); } catch { /* gone */ } } this.clients.clear(); queueMicrotask(() => ws._closed()); };
     queueMicrotask(() => { this.join(1, me); ws._open(); });
@@ -155,7 +157,7 @@ export class P2pHost {
 
 // ---- what the link is doing (shown in the dialog when something is wrong) and keeping a phone awake ----
 let linkPc = null; // the most recent connection made on this page
-async function linkInfo() {
+async function linkInfo(world) {
   const pc = linkPc; if (!pc) return '';
   let path = '';
   try {
@@ -163,7 +165,7 @@ async function linkInfo() {
     st.forEach((r) => { if (r.type === 'candidate-pair' && (r.nominated || r.selected) && r.state === 'succeeded') { const l = byId.get(r.localCandidateId), m = byId.get(r.remoteCandidateId); path = ` ${(l && l.candidateType) || '?'}/${(m && m.candidateType) || '?'}`; } });
   } catch { /* no stats */ }
   const ago = LINK.lastRx ? `${Math.round((Date.now() - LINK.lastRx) / 1000)}S AGO` : 'NEVER';
-  return `LINK ${pc.connectionState}${path} P2P 72E SOCK ${LINK.sock ? LINK.sock.readyState : '-'} OPENED ${LINK.opens} TEST-PING ${LINK.rtt === null ? 'NONE' : LINK.rtt + 'MS'} IN ${LINK.rx} OUT ${LINK.tx} LAST ${ago}${LINK.err ? ' ERROR ' + LINK.err : ''}`.toUpperCase();
+  return `LINK ${pc.connectionState}${path} P2P 72F SOCK ${LINK.sock ? LINK.sock.readyState : '-'} OPENED ${LINK.opens} NET ${world && world.net ? world.net.status + (world.net.ws ? (LINK.sock && world.net.ws !== LINK.sock ? ' OTHER-SOCKET' : '') : ' NO-SOCKET') : '-'} CALLS ${LINK.calls} HEAL ${LINK.heal} TEST-PING ${LINK.rtt === null ? 'NONE' : LINK.rtt + 'MS'} IN ${LINK.rx} OUT ${LINK.tx} LAST ${ago}${LINK.err ? ' ERROR ' + LINK.err : ''}`.toUpperCase();
 }
 let wake = null;
 async function keepAwake() { // a phone that goes to sleep stops answering: ask it to stay on while connected
@@ -181,7 +183,7 @@ export async function joinHost(hostCode) {
   pc.ondatachannel = (e) => {
     const ch = e.channel;
     let opened = false;
-    const opening = () => { if (opened) return; opened = true; keepAwake(); ws._open(); };
+    const opening = () => { if (opened) return; opened = true; LINK.openAt = Date.now(); keepAwake(); ws._open(); };
     ws.live = () => (ch.readyState === 'open' ? 1 : 0);
     LINK.sock = ws;
     ws.sendText = chunked(ch, (t) => ws._text(t), opening);
@@ -217,6 +219,18 @@ const CSS = `
 #p2p .err{color:#ff9a8a}
 `;
 
+// the joining page: the link is open but the game never started on it (it never sent anything, or still has no player number): start it by hand
+function healJoiner(world) {
+  const n = world.net, sk = LINK.sock;
+  if (!n || !sk || sk.readyState !== 1 || !LINK.openAt || Date.now() - LINK.openAt < 3000 ) return;
+  if (n.ws && n.ws !== sk) return;
+  if (LINK.calls > 0 && n.id) return;
+  if (Date.now() - (LINK.healAt || 0) < 3000) return;
+  LINK.healAt = Date.now(); LINK.heal++;
+  if (n.ws !== sk) { n.ws = sk; sk.onmessage = (e) => n.onMessage(e.data); sk.onclose = () => n.onClosed(); }
+  sk._fired = false; sk._fireOpen(); // (the game's own start: hello + pings)
+}
+
 export function openP2pDialog(world, opts = {}) { // opts.onSwitch: the full game offers a way back to its WebSocket (server) dialog
   let el = document.getElementById('p2p');
   if (!el) {
@@ -228,8 +242,9 @@ export function openP2pDialog(world, opts = {}) { // opts.onSwitch: the full gam
     el.querySelector('#p2pOff').onclick = () => { world.coopDisconnect(); if (world.p2pHost) { world.p2pHost.shutdown(); world.p2pHost = null; } show('menu'); };
     setInterval(async () => {
       const s = el.querySelector('#p2pStatus'); if (el.hidden || !s || s.dataset.err) return;
+      try { healJoiner(world); } catch (e) { LINK.err = String((e && e.message) || e).slice(0, 60); }
       let t = world.net ? `${world.coopLabel()}${world.net.id ? ` - YOU ARE PLAYER ${world.net.id}` : ''}` : 'NOT CONNECTED';
-      if (world.net) { const li = await linkInfo(); if (li) t += `  [${li}]`; } // (what the link itself reports: helps when a connection misbehaves)
+      if (world.net) { const li = await linkInfo(world); if (li) t += `  [${li}]`; } // (what the link itself reports: helps when a connection misbehaves)
       s.textContent = t;
     }, 500);
   }

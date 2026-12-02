@@ -12,7 +12,7 @@
 //   layout); a picture that has no old version keeps the new one. Changing the switch reloads the pictures (see
 //   World.reloadArt in main.js).
 // ---------------------------------------------------------------------------
-import { TEXT } from './config.js?v=mx5g0ii5';
+import { TEXT } from './config.js?v=mx5gra86';
 
 export const VERSION = { script: 'old', art: 'new', rooms: 'new', hud: 'new' };
 export function setVersion(v) {
