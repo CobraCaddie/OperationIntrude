@@ -17,7 +17,7 @@
 // the building itself, team colours on rooms, the spy screen, the stun / punch on a player, the scoreboard screen.
 // The match is run by player 1 (host): the others send events ('vsev') and get the whole state back ('vs').
 // ---------------------------------------------------------------------------
-import { rng, shuffle } from './randomizer.js?v=mx5fgtzh';
+import { rng, shuffle } from './randomizer.js?v=mx5g0ii5';
 
 export const VERSUS = {
   enabled: true, // master switch (the VERSUS entry under CONTINUE). Only ARENA can be picked so far: TEAM INFILTRATION and CLASH show but are locked (src/menu.js)

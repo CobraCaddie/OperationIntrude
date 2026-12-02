@@ -1,5 +1,5 @@
-import { GAME_W } from './config.js?v=mx5fgtzh';
-import { drawTextCentered } from './font.js?v=mx5fgtzh';
+import { GAME_W } from './config.js?v=mx5g0ii5';
+import { drawTextCentered } from './font.js?v=mx5g0ii5';
 
 const BAR_COLORS = { info: '#233a6e', ok: '#1b7a30', error: '#a32020' };
 

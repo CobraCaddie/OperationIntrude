@@ -2,7 +2,7 @@
 //  * FALL: leaves (red / yellow / brown, 2x1 pixels) blow down and to the left from the treetops, in a regular pattern like the snowfall (src/introsnow.js).
 //  * SPRING: the picture turns into a dark dreary grey sky over dark wet trees, two layers of rain lean with the wind, and now and then a soft flash of lightning
 //    (same shape as in the game: quick rise, one softer echo) lights the sky. The flashes are at fixed times so the intro always plays the same.
-import { treeBg, EXTRA } from './treeanim.js?v=mx5fgtzh';
+import { treeBg, EXTRA } from './treeanim.js?v=mx5g0ii5';
 
 const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 function rng(seed) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }

@@ -12,8 +12,8 @@
 // You can change which cells are water in the WATER editor (J): SHALLOW, DEEP and NO WATER brushes at 8x8 (G: 16x16), right click hands
 // a cell back to the search of the picture (saved with the collision as "water", 8x8 cells); the collision itself is never touched.
 // ---------------------------------------------------------------------------
-import { loadImage } from './assets.js?v=mx5fgtzh';
-import { drawSubmergedNew, waterPal } from './waterrip.js?v=mx5fgtzh';
+import { loadImage } from './assets.js?v=mx5g0ii5';
+import { drawSubmergedNew, waterPal } from './waterrip.js?v=mx5g0ii5';
 
 export const WATER = {
   tile: 8, // the water is set per 8x8 cell

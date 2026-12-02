@@ -3,20 +3,20 @@
 // Nothing here runs unless a Net connection exists; offline play uses the same code paths
 // with "I am the only player", so single player behaves exactly as before.
 // ---------------------------------------------------------------------------
-import { Player } from './player.js?v=mx5fgtzh';
-import { rectsOverlap } from './util.js?v=mx5fgtzh';
-import { Net } from './net.js?v=mx5fgtzh';
-import { PROTOCOL, RULES, PLAYER, TILE, XCVR_AUDIO, PUNCH_DOOR_TRACK, PLAYER_LOOKS, PLAYER_CHARACTERS } from './config.js?v=mx5fgtzh';
-import { buildSave } from './save.js?v=mx5fgtzh';
-import { roomSnapshot } from './netstate.js?v=mx5fgtzh';
-import { START_ROOM } from './rooms.js?v=mx5fgtzh';
-import { isTruckId } from './truck.js?v=mx5fgtzh';
-import { isElevatorId } from './elevator.js?v=mx5fgtzh';
-import { VERSUS, VersusMatch, VERSUS_MODES, teamLayouts, assignTeams } from './versus.js?v=mx5fgtzh';
-import { spawnMissileBlast } from './missile.js?v=mx5fgtzh';
-import { coopMineMessage, coopMineSync } from './mines.js?v=mx5fgtzh';
-import { coopCameraSpot, coopBackupSpawn } from './backup.js?v=mx5fgtzh';
-import { WEAPON_LIST, EQUIP_LIST, OPTION_LIST, PICKUPS, REGROWS, RANK_POINTS_PER_RANK, isCardId } from './inventory.js?v=mx5fgtzh';
+import { Player } from './player.js?v=mx5g0ii5';
+import { rectsOverlap } from './util.js?v=mx5g0ii5';
+import { Net } from './net.js?v=mx5g0ii5';
+import { PROTOCOL, RULES, PLAYER, TILE, XCVR_AUDIO, PUNCH_DOOR_TRACK, PLAYER_LOOKS, PLAYER_CHARACTERS } from './config.js?v=mx5g0ii5';
+import { buildSave } from './save.js?v=mx5g0ii5';
+import { roomSnapshot } from './netstate.js?v=mx5g0ii5';
+import { START_ROOM } from './rooms.js?v=mx5g0ii5';
+import { isTruckId } from './truck.js?v=mx5g0ii5';
+import { isElevatorId } from './elevator.js?v=mx5g0ii5';
+import { VERSUS, VersusMatch, VERSUS_MODES, teamLayouts, assignTeams } from './versus.js?v=mx5g0ii5';
+import { spawnMissileBlast } from './missile.js?v=mx5g0ii5';
+import { coopMineMessage, coopMineSync } from './mines.js?v=mx5g0ii5';
+import { coopCameraSpot, coopBackupSpawn } from './backup.js?v=mx5g0ii5';
+import { WEAPON_LIST, EQUIP_LIST, OPTION_LIST, PICKUPS, REGROWS, RANK_POINTS_PER_RANK, isCardId } from './inventory.js?v=mx5g0ii5';
 
 const PS_EVERY = 1; // ticks between position updates (every tick: the partner is drawn from a small buffer, see netStepRemotes)
 const PS_BUFFER = 3; // position updates kept waiting before the partner is shown (smooths network timing)

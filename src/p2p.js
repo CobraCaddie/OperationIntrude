@@ -38,7 +38,7 @@ function gathered(pc, ms = 4000) { // wait until every way to reach this compute
 }
 
 // ---- a data channel that looks like a WebSocket (and splits / joins big messages) ----
-const LINK = { rx: 0, tx: 0, rtt: null, lastRx: 0, rawIn: 0 }; // what this page's links did: messages in / out, and the round trip of the link's own test ping (below)
+const LINK = { rx: 0, tx: 0, rtt: null, lastRx: 0, rawIn: 0, err: '', sock: null, opens: 0 }; // what this page's links did: messages in / out, and the round trip of the link's own test ping (below)
 function chunked(channel, onText, onAlive) {
   let parts = null, size = 0;
   // the link's own test ping (not the game's): every second each side sends \u0002p<time>, the other answers \u0002q<time>. It shows whether the channel itself works in BOTH directions, whatever the game does.
@@ -76,14 +76,17 @@ function chunked(channel, onText, onAlive) {
 }
 
 class FakeSocket { // what src/net.js uses of a WebSocket
-  constructor() { this.readyState = 0; this._onopen = null; this.onmessage = null; this.onclose = null; this.onerror = null; this.sendText = () => {}; this.closer = () => {}; }
+  constructor() { this._rs = 0; this.live = null; this._onopen = null; this.onmessage = null; this.onclose = null; this.onerror = null; this.sendText = () => {}; this.closer = () => {}; }
+  get readyState() { return this._rs === 3 ? 3 : this.live ? this.live() : this._rs; } // (a joined link follows the real channel: it can never be stuck "connecting" while the channel is open)
+  set readyState(v) { this._rs = v; }
   get onopen() { return this._onopen; }
-  set onopen(f) { this._onopen = f; if (f && this.readyState === 1) queueMicrotask(() => { if (this._onopen === f) f(); }); } // (the channel was already open when the game attached: say so now, like a real socket that is open)
+  set onopen(f) { this._onopen = f; if (f && this.readyState === 1) queueMicrotask(() => { if (this._onopen === f) this._fireOpen(); }); } // (the channel was already open when the game attached: say so now, like a real socket that is open)
+  _fireOpen() { if (this._fired) return; this._fired = true; LINK.opens++; try { if (this._onopen) this._onopen(); } catch (e) { LINK.err = String((e && e.message) || e).slice(0, 60); console.error(e); } }
   send(t) { this.sendText(t); }
-  close() { if (this.readyState === 3) return; this.readyState = 3; try { this.closer(); } catch { /* gone */ } }
-  _open() { this.readyState = 1; if (this._onopen) this._onopen(); }
+  close() { if (this._rs === 3) return; this._rs = 3; try { this.closer(); } catch { /* gone */ } }
+  _open() { this._rs = 1; this._fireOpen(); }
   _text(t) { if (this.onmessage) this.onmessage({ data: t }); }
-  _closed() { if (this.readyState === 3 && !this.onclose) return; const was = this.readyState; this.readyState = 3; if (was !== 3 && this.onclose) this.onclose(); }
+  _closed() { if (this._rs === 3 && !this.onclose) return; const was = this._rs; this._rs = 3; if (was !== 3 && this.onclose) this.onclose(); }
 }
 
 // ---- the relay that lives in the host's page (the same rules as server.js) ----
@@ -160,7 +163,7 @@ async function linkInfo() {
     st.forEach((r) => { if (r.type === 'candidate-pair' && (r.nominated || r.selected) && r.state === 'succeeded') { const l = byId.get(r.localCandidateId), m = byId.get(r.remoteCandidateId); path = ` ${(l && l.candidateType) || '?'}/${(m && m.candidateType) || '?'}`; } });
   } catch { /* no stats */ }
   const ago = LINK.lastRx ? `${Math.round((Date.now() - LINK.lastRx) / 1000)}S AGO` : 'NEVER';
-  return `LINK ${pc.connectionState}${path} P2P 72D TEST-PING ${LINK.rtt === null ? 'NONE' : LINK.rtt + 'MS'} IN ${LINK.rx} OUT ${LINK.tx} LAST ${ago}`.toUpperCase();
+  return `LINK ${pc.connectionState}${path} P2P 72E SOCK ${LINK.sock ? LINK.sock.readyState : '-'} OPENED ${LINK.opens} TEST-PING ${LINK.rtt === null ? 'NONE' : LINK.rtt + 'MS'} IN ${LINK.rx} OUT ${LINK.tx} LAST ${ago}${LINK.err ? ' ERROR ' + LINK.err : ''}`.toUpperCase();
 }
 let wake = null;
 async function keepAwake() { // a phone that goes to sleep stops answering: ask it to stay on while connected
@@ -179,7 +182,10 @@ export async function joinHost(hostCode) {
     const ch = e.channel;
     let opened = false;
     const opening = () => { if (opened) return; opened = true; keepAwake(); ws._open(); };
+    ws.live = () => (ch.readyState === 'open' ? 1 : 0);
+    LINK.sock = ws;
     ws.sendText = chunked(ch, (t) => ws._text(t), opening);
+    const poll = setInterval(() => { if (opened || ws._rs === 3) clearInterval(poll); else if (ch.readyState === 'open') { clearInterval(poll); opening(); } }, 300);
     ws.closer = () => { try { ch.close(); pc.close(); } catch { /* gone */ } };
     // some browsers hand over the channel already OPEN and never fire "open" for it: then the game's side of the socket must be told now, or it receives but never sends (no hello, no pings: the host sees "stalled")
     ch.onopen = opening;
