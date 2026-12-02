@@ -21,3 +21,4 @@ The page notices a touch screen and switches to a sideways layout with an on-scr
 
 Press CONNECT TO CO-OP on the title screen. One player picks I'M HOSTING and sends the code to a friend; the friend picks I'M JOINING, pastes it and sends the reply code back.
 It connects the two browsers directly (WebRTC), so nothing has to be installed or hosted. Up to 4 players: the host makes one code per friend.
+
