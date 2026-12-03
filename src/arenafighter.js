@@ -4,12 +4,18 @@
 //   fighter.step(col, input) -> events   (input: { dir, punch, shoot, equip } - what was pressed THIS tick)
 // A fighter is the logical body; src/arenagame.js copies it onto a Player to draw it.
 // ---------------------------------------------------------------------------
-import { PLAYER, GUN_TIP, BULLET_LIFT, HURT } from './config.js?v=mx5gra86';
-import { DIR_VEC } from './util.js?v=mx5gra86';
+import { PLAYER, GUN_TIP, BULLET_LIFT, HURT } from './config.js?v=mx86i6h2';
+import { DIR_VEC } from './util.js?v=mx86i6h2';
+import { WEAPON_IDS } from './arena.js?v=mx86i6h2';
 
 export const PUNCH = { lag: 3, ticks: 17, active: 2, endWalk: 1, reach: PLAYER.punch.reach, size: PLAYER.punch.size, cooldown: PLAYER.punch.cooldown };
 export const SHOT = { cooldown: PLAYER.shot.cooldown, speed: PLAYER.shot.speed, life: 120 };
 export const MINE_COOLDOWN = 18;
+export const MG = { cooldown: PLAYER.machineGun.cooldown, sweep: PLAYER.machineGun.sweep, shots: PLAYER.machineGun.shots }; // the main game's machine gun: one shot every 8 ticks, sweeping through 5 angles
+export const ROCKET = { cooldown: 40, speed: 2.5 }; // the rocket: slower than a bullet, goes off where it lands / hits
+export const GRENADE_ARENA = { cooldown: 30, target: { right: [71, -11], left: [-71, -11], up: [0, -70], down: [0, 66] }, start: { right: [8.5, -19], left: [-8.5, -19], up: [0, -13], down: [0, -13] }, flight: { right: 61, left: 61, up: 65, down: 65 }, arch: { right: 27.5, left: 27.5, up: 31.5, down: 31.5 } }; // (the main game's grenade launcher: src/grenade.js)
+export const EXPLOSIVE_AT = { down: [-1, -3], up: [-1, -19], left: [-8, -18], right: [8, -18] }; // (where the explosive lands from the feet: src/explosives.js)
+export const EXPLOSIVE_COOLDOWN = 18;
 export const BUFFER = PLAYER.inputBuffer;
 
 const DIRS = ['up', 'down', 'left', 'right'];
@@ -32,7 +38,8 @@ export class Fighter {
     this.shotCd = 0;
     this.bufA = 0;
     this.bufS = 0;
-    this.cur = 'fist'; // fist | pistol | mine: what the shoot button does
+    this.cur = 'fist'; // fist | pistol | machinegun | grenade | rocket | mine | explosive: what the shoot button does
+    this.mgI = 0; // where the machine gun is in its sweep
     this.punchHit = new Set();
     this.flashT = 0;
     this.dead = false;
@@ -63,17 +70,17 @@ export class Fighter {
     }
   }
 
-  // one tick. `have`: which weapons can be drawn { pistol, mine } (the match says); `ammo` / `mines` what is left.
-  // returns { punchStart, shot: {...}|null, mine: {x,y}|null, empty: 'pistol'|'mine'|null }
-  step(col, input, have = {}, ammo = 0, mines = 0) {
-    const ev = { punchStart: false, shot: null, mine: null, empty: null };
+  // one tick. `have`: which weapons can be drawn { pistol, machinegun, mine ... } (the match says); `pools`: what is left { ammo, mines, gren, rock, expl }.
+  // returns { punchStart, shot: {...}|null, mine: {x,y}|null, grenade: {...}|null, explosive: {x,y}|null, empty: weapon id|null }
+  step(col, input, have = {}, pools = {}) {
+    const ev = { punchStart: false, shot: null, mine: null, grenade: null, explosive: null, empty: null };
     if (this.dead) return ev;
     if (this.flashT > 0) this.flashT--;
     if (input.punch) this.bufA = BUFFER;
     if (input.shoot) this.bufS = BUFFER;
+    if (input.hold && this.cur === 'machinegun') this.bufS = Math.max(this.bufS, 1); // (the machine gun keeps firing while the button is held)
     if (input.equip) this.cycleWeapon(have, input.equip === -1 ? -1 : 1);
-    if (this.cur === 'pistol' && !have.pistol) this.cur = 'fist';
-    if (this.cur === 'mine' && !have.mine) this.cur = 'fist';
+    if (this.cur !== 'fist' && !have[this.cur]) this.cur = 'fist';
 
     const dir = input.dir && DIRS.includes(input.dir) ? input.dir : null;
     if (dir && this.punchT === 0) this.facing = dir;
@@ -94,34 +101,63 @@ export class Fighter {
       ev.punchStart = true;
     }
     if (this.bufS > 0 && this.punchT === 0) {
-      if (this.cur === 'fist') this.bufS = 0; // (fists: the shoot button does nothing)
-      else if (this.cur === 'mine') {
+      const c = this.cur;
+      if (c === 'fist') this.bufS = 0; // (fists: the shoot button does nothing)
+      else if (c === 'mine') {
         if (this.shotCd === 0) {
-          if (mines > 0) { ev.mine = { x: Math.round(this.x), y: Math.round(this.y) }; this.shotCd = MINE_COOLDOWN; } else ev.empty = 'mine';
+          if (pools.mines > 0) { ev.mine = { x: Math.round(this.x), y: Math.round(this.y) }; this.shotCd = MINE_COOLDOWN; } else ev.empty = 'mine';
           this.bufS = 0;
         }
-      } else if (ammo <= 0) { ev.empty = 'pistol'; this.bufS = 0; }
-      else if (this.shotCd === 0) { ev.shot = this.makeShot(); this.shotCd = SHOT.cooldown; this.flashT = 3; this.bufS = 0; }
+      } else if (c === 'explosive') {
+        if (this.shotCd === 0) {
+          if (pools.expl > 0) { const [ox, oy] = EXPLOSIVE_AT[this.facing] || EXPLOSIVE_AT.down; ev.explosive = { x: Math.round(this.x) + ox, y: Math.round(this.y) + oy }; this.shotCd = EXPLOSIVE_COOLDOWN; } else ev.empty = 'explosive';
+          this.bufS = 0;
+        }
+      } else if (c === 'grenade') {
+        if (this.shotCd === 0) {
+          if (pools.gren > 0) { ev.grenade = this.makeGrenade(); this.shotCd = GRENADE_ARENA.cooldown; } else ev.empty = 'grenade';
+          this.bufS = 0;
+        }
+      } else if (c === 'rocket') {
+        if (!(pools.rock > 0)) { ev.empty = 'rocket'; this.bufS = 0; }
+        else if (this.shotCd === 0) { ev.shot = this.makeShot('rocket'); this.shotCd = ROCKET.cooldown; this.flashT = 3; this.bufS = 0; }
+      } else if (!(pools.ammo > 0)) { ev.empty = c; this.bufS = 0; } // pistol / machine gun
+      else if (this.shotCd === 0) { ev.shot = this.makeShot(c); this.shotCd = c === 'machinegun' ? MG.cooldown : SHOT.cooldown; this.flashT = 3; this.bufS = 0; }
     }
     if (this.bufA > 0) this.bufA--;
     if (this.bufS > 0) this.bufS--;
     return ev;
   }
 
-  // E / WEAPON RIGHT (button 8): fist -> pistol -> mine -> fist (only what you have); WEAPON LEFT (button 7): the other way
+  // E / WEAPON RIGHT (button 8): fist -> pistol -> machine gun -> grenade launcher -> rocket launcher -> mine -> explosive -> fist (only what you have); WEAPON LEFT (button 7): the other way
   cycleWeapon(have, d = 1) {
     if (this.punchT > 0) return;
-    const order = ['fist', ...(have.pistol ? ['pistol'] : []), ...(have.mine ? ['mine'] : [])];
+    const order = ['fist', ...WEAPON_IDS.filter((w) => have[w])];
     this.cur = order[(Math.max(0, order.indexOf(this.cur)) + d + order.length) % order.length];
   }
 
-  makeShot() {
-    const [vx, vy] = DIR_VEC[this.facing];
+  makeGrenade() {
+    const [tx, ty] = GRENADE_ARENA.target[this.facing] || GRENADE_ARENA.target.down;
+    const [sx, sy] = GRENADE_ARENA.start[this.facing] || GRENADE_ARENA.start.down;
+    return { room: this.room, owner: this.id, sx: Math.round(this.x) + sx, sy: Math.round(this.y) + sy, tx: Math.round(this.x) + tx, ty: Math.round(this.y) + ty, t: 0, len: GRENADE_ARENA.flight[this.facing] || 65, arch: GRENADE_ARENA.arch[this.facing] || 31.5, dir: this.facing };
+  }
+
+  // kind: 'pistol' | 'machinegun' | 'rocket'
+  makeShot(kind = 'pistol') {
+    let [vx, vy] = DIR_VEC[this.facing];
+    let speed = SHOT.speed;
+    let w = 'bullet';
+    if (kind === 'machinegun') { // the sweep: +2 +1 0 -1 -2 -1 0 +1, one step per shot (the main game's table)
+      const sw = MG.sweep[this.mgI++ % MG.sweep.length];
+      const t = MG.shots[this.facing] && MG.shots[this.facing][sw];
+      if (t) { vx = t[0]; vy = t[1]; speed = 1; } else { vx *= 3; vy *= 3; speed = 1; }
+      w = 'mg';
+    } else if (kind === 'rocket') { speed = ROCKET.speed; w = 'rocket'; }
     const [tx, ty] = GUN_TIP.player[this.facing];
     return {
-      room: this.room, owner: this.id,
+      room: this.room, owner: this.id, w,
       x: this.x - 8 + tx + 0.5, y: this.y - 32 + ty + 0.5 + BULLET_LIFT,
-      vx: vx * SHOT.speed, vy: vy * SHOT.speed,
+      vx: vx * speed, vy: vy * speed,
       lift: BULLET_LIFT - PLAYER.drawOffsetY, life: SHOT.life,
     };
   }

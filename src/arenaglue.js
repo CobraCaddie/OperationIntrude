@@ -5,9 +5,9 @@
 //   ar_lobby  player 1 -> everybody   what the lobby looks like: characters, who is ready, bots      ar_char / ar_ready  the others -> player 1
 //   ar_start  player 1 -> everybody   START: the players, the bots, the characters and the level
 // ---------------------------------------------------------------------------
-import { ArenaGame, ARENA_CHARACTERS, ARENA_LEVEL_LIST } from './arenagame.js?v=mx5gra86';
-import { newMenu } from './menu.js?v=mx5gra86';
-import { ARENA } from './arena.js?v=mx5gra86';
+import { ArenaGame, ARENA_CHARACTERS, ARENA_LEVEL_LIST } from './arenagame.js?v=mx86i6h2';
+import { newMenu } from './menu.js?v=mx86i6h2';
+import { ARENA, WEAPON_TYPES } from './arena.js?v=mx86i6h2';
 
 const LOBBY_EVERY = 60; // ticks between the lobby repeats (changes go out at once)
 
@@ -22,7 +22,7 @@ export function installArena(World) {
   // player 1 chose ARENA in the VERSUS menu
   P.arenaOpen = function () {
     const ids = this.versusPlayerIds();
-    this.arenaLobby = { ids, chars: { [this.myId()]: 'main' }, ready: {}, bots: 0, level: 'building1', t: 0, myChar: 'main' };
+    this.arenaLobby = { ids, chars: { [this.myId()]: 'main' }, ready: {}, bots: 0, level: 'building1', weapons: 'guns', t: 0, myChar: 'main' };
     const from = this.menu.from;
     this.menu = newMenu('arenaopts', 0);
     this.menu.from = from;
@@ -31,7 +31,7 @@ export function installArena(World) {
   };
   P.arenaSendLobby = function () {
     const L = this.arenaLobby;
-    if (L && this.net && this.net.online && this.net.id === 1) this.net.send('ar_lobby', { chars: L.chars, ready: L.ready, bots: L.bots, level: L.level, ids: L.ids });
+    if (L && this.net && this.net.online && this.net.id === 1) this.net.send('ar_lobby', { chars: L.chars, ready: L.ready, bots: L.bots, level: L.level, weapons: L.weapons, ids: L.ids });
   };
   // player 1 leaves the options (BACK): the others go back to the main menu
   P.arenaClose = function () {
@@ -73,6 +73,12 @@ export function installArena(World) {
     const L = this.arenaLobby;
     if (!L || ARENA_LEVEL_LIST.length < 2) return;
     L.level = cycle(ARENA_LEVEL_LIST, L.level, d);
+    this.arenaUnready(); this.arenaSendLobby();
+  };
+  P.arenaCycleWeapons = function (d = 1) { // GUNS -> EXPLOSIVES -> RANDOM -> FISTS ONLY (LEFT goes back)
+    const L = this.arenaLobby;
+    if (!L) return;
+    L.weapons = cycle(WEAPON_TYPES, L.weapons, d);
     this.arenaUnready(); this.arenaSendLobby();
   };
   P.arenaCycleBots = function (d = 1) {
@@ -134,7 +140,7 @@ export function installArena(World) {
     const ids = [...humans, ...bots].sort((a, b) => a - b);
     const chars = { ...L.chars };
     for (const b of bots) chars[b] = 'main';
-    const cfg = { level: L.level, ids, humans, bots, chars };
+    const cfg = { level: L.level, ids, humans, bots, chars, weapons: L.weapons || 'guns', seed: 1 + Math.floor(Math.random() * 2147483000) }; // (the seed: everybody lays out RANDOM weapons the same way)
     this.matchStarting = true;
     if (this.net && this.net.online) this.net.send('ar_start', { cfg });
     this.arenaBegin(cfg);
@@ -173,7 +179,7 @@ export function installArena(World) {
     switch (m.t) {
       case 'ar_lobby': // (the others)
         if (m.closed) { this.arenaGuest = null; break; }
-        if (this.arenaGuest) Object.assign(this.arenaGuest, { chars: m.chars || {}, readyMap: m.ready || {}, bots: m.bots || 0, ids: m.ids || [], level: m.level });
+        if (this.arenaGuest) Object.assign(this.arenaGuest, { chars: m.chars || {}, readyMap: m.ready || {}, bots: m.bots || 0, ids: m.ids || [], level: m.level, weapons: m.weapons || 'guns' });
         if (this.arenaGuest && m.ready && m.ready[this.myId()] === false && this.arenaGuest.ready && performance.now() - (this.arenaGuest.readyAt || 0) > 1500) this.arenaGuest.ready = false; // (player 1 changed something: say READY again)
         break;
       case 'ar_char': if (this.arenaLobby && m.id !== 1) { this.arenaLobby.chars[m.id] = m.char; this.arenaSendLobby(); } break;

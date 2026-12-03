@@ -1,6 +1,6 @@
 // WET FEET (part of the water effects, WATER MOTION must not be OFF): when you step out of the water you drip for a little while, the drops stain the floor
 // for a short time, and for a while you track wet footprints, the way you track sand in the desert. Drawn over the finished room picture (never over water).
-import { waterKindAt, waterKindOfCell, isWaterRoom } from './water.js?v=mx5gra86';
+import { waterKindAt, waterKindOfCell, isWaterRoom } from './water.js?v=mx86i6h2';
 
 const hash = (a, b, c = 0) => { let h = (a * 374761393 + b * 668265263 + c * 2147483647) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 const DIRV = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };

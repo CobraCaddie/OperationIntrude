@@ -11,9 +11,9 @@
 // the footage; they are estimated by the same line / parabola (the starts below come from there).
 // Everything you may want to change is in GRENADE below. Pictures: assets/sprites/effects/grenade.png (12x12, pink = see-through;
 // the old one is in assets/old/sprites/effects/).
-import { loadImage } from './assets.js?v=mx5gra86';
-import { carryMax } from './config.js?v=mx5gra86';
-import { explosiveBlast } from './explosives.js?v=mx5gra86';
+import { loadImage } from './assets.js?v=mx86i6h2';
+import { carryMax } from './config.js?v=mx86i6h2';
+import { explosiveBlast } from './explosives.js?v=mx86i6h2';
 
 export const GRENADE = {
   cooldown: 30, // ticks after the throw before you can throw (or do anything else with the weapon) again
@@ -44,6 +44,7 @@ export async function loadGrenadeArt() {
   art = c;
 }
 
+export const grenadeArt = () => art; // (the ARENA draws its own grenades with it)
 export const grenadeClear = (world) => { world.grenades = []; };
 
 // where the grenade would land if thrown now (the crosshair's centre), kept inside the room

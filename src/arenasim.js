@@ -6,12 +6,12 @@
 // a body it can see and sends 'hit'; the owner of the victim lets the match (src/arena.js) decide (armour first, safe time, death ...).
 // So `step()` returns EVENTS ({ k, ... }) that the game sends or plays; nothing here knows about the network.
 //
-//   events:  punch | shot | mine | blast | door | take | back | hurt | kill | respawn | pickup(sfx) | hit (aimed at a body that is not mine)
+//   events:  punch | shot | mine | blast | grenade | xplace | bx | door | take | back | hurt | kill | respawn | pickup(sfx) | hit (aimed at a body that is not mine)
 // ---------------------------------------------------------------------------
-import { ArenaMatch, ArenaPickups, ARENA, pickRespawn, startSpawns } from './arena.js?v=mx5gra86';
-import { Fighter, stepBullet } from './arenafighter.js?v=mx5gra86';
-import { ArenaLevel, Nav } from './arenanav.js?v=mx5gra86';
-import { rectsOverlap } from './util.js?v=mx5gra86';
+import { ArenaMatch, ArenaPickups, ARENA, pickRespawn, startSpawns, weaponPlan } from './arena.js?v=mx86i6h2';
+import { Fighter, stepBullet } from './arenafighter.js?v=mx86i6h2';
+import { ArenaLevel, Nav } from './arenanav.js?v=mx86i6h2';
+import { rectsOverlap } from './util.js?v=mx86i6h2';
 
 export const TRANSITION_TICKS = 0; // ARENA: room changes are instant for every person and bot (no black screen). Set a number of ticks here to bring the black screen back (the main game uses 30)
 export const DEATH_START = 130; // a dead body starts at the fall pictures (the turning round is skipped: the respawn comes after 150 ticks)
@@ -21,16 +21,22 @@ const PICKUP_W = 16;
 
 export class ArenaSim {
   // opts: { levelData, ids: [...], owned: [ids simulated here], bots: { id: Bot }, solo, nav? }
-  constructor({ levelData, ids, owned, bots = {}, solo = ids.length === 1, nav = null }) {
+  constructor({ levelData, ids, owned, bots = {}, solo = ids.length === 1, nav = null, weapons = 'guns', seed = 1 }) {
     this.level = new ArenaLevel(levelData);
     this.nav = nav || new Nav(this.level);
     this.ids = ids.slice().sort((a, b) => a - b);
     this.owned = new Set(owned);
     this.bots = bots; // id -> Bot (owned)
     this.tick = 0;
-    this.match = new ArenaMatch({ ids: this.ids, solo });
-    this.pickups = new ArenaPickups(this.level.pickups);
+    this.weapons = weapons; // the WEAPONS option: guns | explosives | random | fists
+    const plan = weaponPlan(this.level.pickups, weapons, seed, (a) => this.besideSpot(a));
+    this.plan = plan;
+    this.match = new ArenaMatch({ ids: this.ids, solo, relevant: new Set(plan.map((p) => p.id)) });
+    this.pickups = new ArenaPickups(plan);
     this.mines = [];
+    this.explosives = []; // { uid, owner, room, x, y, t, visual? } placed, waiting for the fuse
+    this.grenades = []; // { owner, room, sx, sy, tx, ty, t, len, arch, dir, visual? } in the air
+    this.exSeq = 0;
     this.mineSeq = 0;
     this.bullets = [];
     this.blasts = [];
@@ -46,6 +52,17 @@ export class ArenaSim {
       this.fighters.set(id, new Fighter(id, s.room, s.x, s.y));
     }
     for (const id of this.ids) this.dirty.add(id);
+  }
+
+  // a free spot beside a pickup (the machine gun / rocket launcher lie beside the armour): { x, y } or null
+  besideSpot(a) {
+    const room = this.level.room(a.room);
+    if (!room) return null;
+    for (const [dx, dy] of [[24, 0], [-24, 0], [0, 24], [0, -24], [32, 0], [-32, 0], [0, 32], [0, -32]]) {
+      const [x, y] = this.level.freeSpot(room, a.x + dx, a.y + dy);
+      if (Math.hypot(x - a.x, y - a.y) >= 16 && !this.level.pickups.some((p) => p.room === a.room && Math.hypot(p.x - x, p.y - y) < 14)) return { x, y };
+    }
+    return null;
   }
 
   f(id) { return this.fighters.get(id); }
@@ -74,15 +91,19 @@ export class ArenaSim {
       f.tr = this.trans.get(id) > 0;
       if (f.tr) { this.trans.set(id, this.trans.get(id) - 1); continue; } // black screen: nothing moves, nobody can hurt you
       const input = this.bots[id] ? this.bots[id].think(this) : inputs.get(id) || {};
-      const have = { pistol: s.weapons.includes('pistol'), mine: s.weapons.includes('mine') };
-      const ev = f.step(f.room ? this.level.room(f.room).collision : null, input, have, s.ammo, s.mines);
+      const have = {};
+      for (const w of s.weapons) have[w] = true;
+      const ev = f.step(f.room ? this.level.room(f.room).collision : null, input, have, { ammo: s.ammo, mines: s.mines, gren: s.gren, rock: s.rock, expl: s.expl });
       if (ev.punchStart) this.emit({ k: 'punch', id });
       if (ev.shot) this.fire(id, ev.shot);
       if (ev.mine) this.layMine(id, ev.mine);
+      if (ev.grenade) this.throwGrenade(id, ev.grenade);
+      if (ev.explosive) this.placeExplosive(id, ev.explosive);
       if (ev.empty) this.emit({ k: 'empty', id, what: ev.empty });
       this.after(id);
     }
     this.updateBullets();
+    this.updateBlasters();
     return this.take();
   }
 
@@ -128,12 +149,66 @@ export class ArenaSim {
 
   // ---- shooting and mines -------------------------------------------------------------------------------
   fire(id, shot) {
-    this.match.useAmmo(id);
+    this.match.useAmmo(id, shot.w === 'rocket' ? 'rock' : 'ammo');
     this.dirty.add(id);
     this.bullets.push(shot);
-    this.emit({ k: 'shot', id, b: { room: shot.room, x: shot.x, y: shot.y, vx: shot.vx, vy: shot.vy, lift: shot.lift } });
+    this.emit({ k: 'shot', id, b: { room: shot.room, x: shot.x, y: shot.y, vx: shot.vx, vy: shot.vy, lift: shot.lift, w: shot.w } });
   }
   addRemoteShot(id, b) { this.bullets.push({ ...b, owner: id, life: 120, visual: true }); }
+
+  // ---- grenades, explosives and blasts -----------------------------------------------------------------------
+  throwGrenade(id, g) {
+    if (this.grenades.some((x) => x.owner === id && !x.visual)) return; // one in the air at a time
+    if (!this.match.useAmmo(id, 'gren')) return;
+    const room = this.level.room(g.room);
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    g.tx = clamp(g.tx, 0, room.w); g.ty = clamp(g.ty, 0, room.h);
+    this.grenades.push(g);
+    this.dirty.add(id);
+    this.emit({ k: 'grenade', id, g: { room: g.room, sx: g.sx, sy: g.sy, tx: g.tx, ty: g.ty, len: g.len, arch: g.arch, dir: g.dir } });
+  }
+  addRemoteGrenade(id, g) { this.grenades.push({ ...g, owner: id, t: 0, visual: true }); }
+  placeExplosive(id, at) {
+    if (this.explosives.filter((x) => x.owner === id && !x.visual).length >= ARENA.explosivesLaidMax) { this.emit({ k: 'minesFull', id, what: 'explosive' }); return; }
+    if (!this.match.useAmmo(id, 'expl')) return;
+    const f = this.f(id);
+    const e = { uid: `x${id}.${++this.exSeq}`, owner: id, room: f.room, x: at.x, y: at.y, t: 0 };
+    this.explosives.push(e);
+    this.dirty.add(id);
+    this.emit({ k: 'xplace', e: { uid: e.uid, owner: id, room: e.room, x: e.x, y: e.y } });
+  }
+  addRemoteExplosive(e) { if (!this.explosives.some((x) => x.uid === e.uid)) this.explosives.push({ ...e, t: 0, visual: true }); }
+  // the thrown grenades and the fuses (only the owner's computer makes them go off: the others just draw them until the 'bx' message comes)
+  updateBlasters() {
+    for (const g of this.grenades) {
+      if (g.t < g.len) g.t++;
+      if (g.t >= g.len && !g.done) { g.done = true; if (!g.visual) this.explode(g.owner, g.room, g.tx, g.ty, 'grenade'); }
+    }
+    this.grenades = this.grenades.filter((g) => !g.done);
+    for (const e of this.explosives) {
+      e.t++;
+      if (e.visual) { if (e.t > ARENA.explosiveFuse * 3) e.done = true; continue; } // (a copy that never got its 'bx' goes away by itself)
+      if (e.t >= ARENA.explosiveFuse) { e.done = true; this.explode(e.owner, e.room, e.x, e.y, 'explosive', e.uid); }
+    }
+    this.explosives = this.explosives.filter((e) => !e.done);
+  }
+  // a blast at (x, y): the picture, the sound (the 'bx' event), and everybody (but the owner) whose body it touches is hurt
+  explode(owner, room, x, y, weapon, uid = null) {
+    this.blasts.push({ room, x, y, t: 0, len: BLAST_TICKS });
+    this.emit({ k: 'bx', room, x, y, uid });
+    const h = ARENA.blastSize / 2, box = [x - h, y - h, x + h, y + h];
+    for (const vid of this.ids) {
+      if (vid === owner) continue;
+      const v = this.f(vid);
+      if (!v || v.room !== room || v.dead || v.tr || this.st(vid).out || !this.st(vid).alive) continue;
+      if (rectsOverlap(box, v.hurtBox())) this.hitBody(owner, vid, ARENA.damage[weapon], weapon);
+    }
+  }
+  // somebody else's blast: the picture and (the 'bx' event) the sound; its explosive goes away
+  remoteBlast(room, x, y, uid) {
+    this.blasts.push({ room, x, y, t: 0, len: BLAST_TICKS });
+    if (uid) this.explosives = this.explosives.filter((e) => e.uid !== uid);
+  }
 
   layMine(id, at) {
     const laid = this.mines.filter((m) => m.owner === id).length;
@@ -188,10 +263,15 @@ export class ArenaSim {
           if (vid === b.owner) continue;
           const v = this.f(vid);
           if (!v || v.room !== b.room || v.dead || v.tr || this.st(vid).out || !this.st(vid).alive) continue;
-          if (rectsOverlap(box, v.hurtBox())) { this.hitBody(b.owner, vid, ARENA.damage.bullet, 'bullet'); return true; }
+          if (rectsOverlap(box, v.hurtBox())) {
+            if (b.w === 'rocket') { b.boom = true; return true; } // (a rocket goes off on the body: the blast hurts it, and everybody next to him)
+            this.hitBody(b.owner, vid, b.w === 'mg' ? ARENA.damage.mg : ARENA.damage.bullet, 'bullet');
+            return true;
+          }
         }
         return false;
       });
+      if (b.w === 'rocket' && !b.visual && b.life <= 0 && !b.went) { b.went = true; this.explode(b.owner, b.room, Math.max(0, Math.min(room.w, b.x)), Math.max(0, Math.min(room.h, b.y)), 'rocket'); } // (it ran out: it goes off where it is)
     }
     this.bullets = this.bullets.filter((b) => b.life > 0);
   }
@@ -247,13 +327,13 @@ export class ArenaSim {
     const p = this.st(id);
     if (!p) return;
     const wasOut = p.out;
-    p.hp = s.hp; p.armour = s.ar; p.lives = s.lv; p.alive = Boolean(s.al); p.out = Boolean(s.out); p.kills = s.k; p.deaths = s.dth; p.ammo = s.am; p.mines = s.mi; p.weapons = s.w; if (s.oa !== undefined) p.outAt = s.oa;
+    p.hp = s.hp; p.armour = s.ar; p.lives = s.lv; p.alive = Boolean(s.al); p.out = Boolean(s.out); p.kills = s.k; p.deaths = s.dth; p.ammo = s.am; p.mines = s.mi; p.gren = s.gr || 0; p.rock = s.ro || 0; p.expl = s.ex || 0; p.weapons = s.w; if (s.oa !== undefined) p.outAt = s.oa;
     if (p.out && !wasOut && !this.match.outOrder.includes(id)) this.match.outOrder.push(id);
     this.match.checkOver(this.tick);
   }
   statsOf(id) { // the numbers of one of mine, small, for the others
     const p = this.st(id);
-    return { hp: p.hp, ar: p.armour, lv: p.lives, al: p.alive ? 1 : 0, out: p.out ? 1 : 0, k: p.kills, dth: p.deaths, am: p.ammo, mi: p.mines, w: p.weapons, oa: p.outAt };
+    return { hp: p.hp, ar: p.armour, lv: p.lives, al: p.alive ? 1 : 0, out: p.out ? 1 : 0, k: p.kills, dth: p.deaths, am: p.ammo, mi: p.mines, gr: p.gren, ro: p.rock, ex: p.expl, w: p.weapons, oa: p.outAt };
   }
   // one of the others left the game
   forfeit(id) { if (!this.isOwned(id)) { this.match.forfeit(id, this.tick); this.f(id).dead = true; } }

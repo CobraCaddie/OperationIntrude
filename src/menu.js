@@ -8,38 +8,39 @@
 // No title artwork yet: the space above the menu is empty on purpose.
 // Keyboard: up / down / Enter, Esc = back. The mouse works too.
 // ---------------------------------------------------------------------------
-import { PLAYER_LOOKS, PLAYER_CHARACTERS, SIDE_PAD, GAME_W, GAME_H, KEYS, DIFFICULTIES, DIFFICULTY_ORDER, ACTIONS, RESERVED_KEYS, RULES, TICK_RATE } from './config.js?v=mx5gra86';
-import { hudNew, hudPanel, getHudColor, cycleHudColor } from './hudstyle.js?v=mx5gra86';
-import { defaultControls, saveControls, keyName, padName, DEFAULT_AUDIO, saveAudio, saveVersion, saveRoomLoops, saveHudClock, saveMusicSource, saveMapSkin, saveFixes, EXTRA_FIXES, MSG_KINDS, saveMsgOpts, saveHelperArrows, savePalettePick, saveHeadPick, FIX_CHOICES, UNLOCKABLES } from './controls.js?v=mx5gra86';
-import { SKIN_CHOICES, SKIN_LABEL, effectiveSkin } from './snow.js?v=mx5gra86';
-import { drawSpringGround, drawSpringRain } from './spring.js?v=mx5gra86';
-import { HEADS, HEAD_IDS, lookSets } from './looks.js?v=mx5gra86';
-import { drawFont, drawFontCentered, fontWidth } from './fontsheet.js?v=mx5gra86';
-import { slotLabel, SAVE_FILES } from './save.js?v=mx5gra86';
-import { newPauseMenu, modeIndex } from './pausemenu.js?v=mx5gra86';
-import { CRT_MODES, saveCrt } from './crt.js?v=mx5gra86';
-import { UP_MODES, UP_LABEL, saveUp } from './upscale.js?v=mx5gra86';
-import { FX_LISTS, FX_LABEL, saveFx } from './screenfx.js?v=mx5gra86';
-import { nightPass } from './night.js?v=mx5gra86';
-import { setVersion } from './versions.js?v=mx5gra86';
-import { VERSUS, VERSUS_MODES, VERSUS_ORDER, VERSUS_PLAYABLE, TEAMS, teamLayouts, assignTeams } from './versus.js?v=mx5gra86';
-import { ARENA_LEVEL_LIST } from './arenagame.js?v=mx5gra86';
-import { drawIntro, introTicks, loadIntroArt, INTRO } from './intro.js?v=mx5gra86';
-import { loadImage } from './assets.js?v=mx5gra86';
-import { firstRunUpdate, firstRunPointer, drawFirstRun } from './firstrun.js?v=mx5gra86';
-import { EXTRA } from './treeanim.js?v=mx5gra86';
-import { itemSprite } from './inventory.js?v=mx5gra86';
-import { drawTextCentered } from './font.js?v=mx5gra86';
-import { ensureGpPreview, drawGpPreview } from './gpreview.js?v=mx5gra86';
-import { drawShock, shockOffset } from './shock.js?v=mx5gra86';
-import { drawWetFeet } from './wetfeet.js?v=mx5gra86';
-import { drawElectric } from './electric.js?v=mx5gra86';
-import { Player } from './player.js?v=mx5gra86';
-import { drawWaterFix, isWaterRoom } from './water.js?v=mx5gra86';
-import { drawWaterMotion } from './waterrip.js?v=mx5gra86';
-import { drawDesertFx } from './desert.js?v=mx5gra86';
-import { drawGasMist } from './gasfx.js?v=mx5gra86';
-import { PAGES, MAIN_HEADER, mainLine, versusLines, fmtClock } from './scores.js?v=mx5gra86';
+import { PLAYER_LOOKS, PLAYER_CHARACTERS, SIDE_PAD, GAME_W, GAME_H, KEYS, DIFFICULTIES, DIFFICULTY_ORDER, ACTIONS, RESERVED_KEYS, RULES, TICK_RATE } from './config.js?v=mx86i6h2';
+import { hudNew, hudPanel, getHudColor, cycleHudColor } from './hudstyle.js?v=mx86i6h2';
+import { defaultControls, saveControls, keyName, padName, DEFAULT_AUDIO, saveAudio, saveVersion, saveRoomLoops, saveHudClock, saveMusicSource, saveMapSkin, saveFixes, EXTRA_FIXES, MSG_KINDS, saveMsgOpts, saveHelperArrows, savePalettePick, saveHeadPick, FIX_CHOICES, UNLOCKABLES } from './controls.js?v=mx86i6h2';
+import { SKIN_CHOICES, SKIN_LABEL, effectiveSkin } from './snow.js?v=mx86i6h2';
+import { drawSpringGround, drawSpringRain } from './spring.js?v=mx86i6h2';
+import { HEADS, HEAD_IDS, lookSets } from './looks.js?v=mx86i6h2';
+import { drawFont, drawFontCentered, fontWidth } from './fontsheet.js?v=mx86i6h2';
+import { slotLabel, SAVE_FILES } from './save.js?v=mx86i6h2';
+import { newPauseMenu, modeIndex } from './pausemenu.js?v=mx86i6h2';
+import { CRT_MODES, saveCrt } from './crt.js?v=mx86i6h2';
+import { UP_MODES, UP_LABEL, saveUp } from './upscale.js?v=mx86i6h2';
+import { FX_LISTS, FX_LABEL, saveFx } from './screenfx.js?v=mx86i6h2';
+import { nightPass } from './night.js?v=mx86i6h2';
+import { setVersion } from './versions.js?v=mx86i6h2';
+import { VERSUS, VERSUS_MODES, VERSUS_ORDER, VERSUS_PLAYABLE, TEAMS, teamLayouts, assignTeams } from './versus.js?v=mx86i6h2';
+import { ARENA_LEVEL_LIST } from './arenagame.js?v=mx86i6h2';
+import { WEAPON_TYPES, weaponTypeLabel } from './arena.js?v=mx86i6h2';
+import { drawIntro, introTicks, loadIntroArt, INTRO } from './intro.js?v=mx86i6h2';
+import { loadImage } from './assets.js?v=mx86i6h2';
+import { firstRunUpdate, firstRunPointer, drawFirstRun } from './firstrun.js?v=mx86i6h2';
+import { EXTRA } from './treeanim.js?v=mx86i6h2';
+import { itemSprite } from './inventory.js?v=mx86i6h2';
+import { drawTextCentered } from './font.js?v=mx86i6h2';
+import { ensureGpPreview, drawGpPreview } from './gpreview.js?v=mx86i6h2';
+import { drawShock, shockOffset } from './shock.js?v=mx86i6h2';
+import { drawWetFeet } from './wetfeet.js?v=mx86i6h2';
+import { drawElectric } from './electric.js?v=mx86i6h2';
+import { Player } from './player.js?v=mx86i6h2';
+import { drawWaterFix, isWaterRoom } from './water.js?v=mx86i6h2';
+import { drawWaterMotion } from './waterrip.js?v=mx86i6h2';
+import { drawDesertFx } from './desert.js?v=mx86i6h2';
+import { drawGasMist } from './gasfx.js?v=mx86i6h2';
+import { PAGES, MAIN_HEADER, mainLine, versusLines, fmtClock } from './scores.js?v=mx86i6h2';
 
 const TOTAL_W = GAME_W + SIDE_PAD * 2;
 const ITEM_H = 16;
@@ -204,7 +205,7 @@ export function titleItems(world) {
       { id: 'arena:ready', label: world.arenaIsReady() ? 'READY - WAITING' : 'READY' },
       { id: 'arena:char', label: `CHARACTER - ${world.arenaCharLabel(world.arenaMyChar())}` },
       { id: 'arena:level', label: `LEVEL - ${lvl}` },
-      { id: 'arena:weapons', label: 'WEAPONS - DEFAULT', locked: true },
+      { id: 'arena:weapons', label: `WEAPONS - ${weaponTypeLabel(L ? L.weapons : 'guns')}` },
       { id: 'arena:bots', label: `BOTS - ${L ? L.bots : 0}`, locked: max === 0 },
       { id: 'back', label: 'BACK' },
     ];
@@ -595,6 +596,7 @@ async function titleActivate(world, item, cx = null) {
   else if (id === 'arena:ready') world.arenaToggleReady();
   else if (id === 'arena:char') world.arenaCycleChar(1);
   else if (id === 'arena:level') world.arenaCycleLevel(1);
+  else if (id === 'arena:weapons') world.arenaCycleWeapons(1);
   else if (id === 'arena:bots') world.arenaCycleBots(1);
   else if (id.startsWith('vs:mode:')) {
     const mode = id.slice(8);
@@ -776,6 +778,7 @@ export function menuUpdate(world) {
     const d = world.input.pressed(KEYS.right) ? 1 : -1;
     if (cur.id === 'arena:char') world.arenaCycleChar(d);
     else if (cur.id === 'arena:level') world.arenaCycleLevel(d);
+    else if (cur.id === 'arena:weapons' && world.arenaLobby) world.arenaCycleWeapons(d);
     else if (cur.id === 'arena:bots' && !cur.locked) world.arenaCycleBots(d);
     world.sfx('menuMove');
   }
@@ -1308,9 +1311,9 @@ function drawArenaLobby(ctx, world, m) {
     drawFont(ctx, isReady ? 'READY' : 'WAIT', 160, y, isReady ? '#7fd99a' : '#7f8aa3');
   });
   if (host && bots > 0) drawFont(ctx, `${bots} BOT${bots > 1 ? 'S' : ''} JOIN`, 64, top + ids.length * 10, '#9aa7c0');
-  if (!host) drawFontCentered(ctx, 'WAITING FOR PLAYER 1', TOTAL_W / 2, 150, '#9aa7c0');
+  if (!host) { drawFontCentered(ctx, 'WAITING FOR PLAYER 1', TOTAL_W / 2, 150, '#9aa7c0'); drawFontCentered(ctx, `WEAPONS - ${weaponTypeLabel(L && L.weapons)}`, TOTAL_W / 2, 162, '#7f8aa3'); }
   const cur = titleItems(world)[m.index];
-  const help = { 'arena:weapons': 'WEAPONS ARE SET FOR NOW', 'arena:bots': host && world.arenaMaxBots() === 0 ? 'THE ARENA IS FULL: 4 PLAYERS' : 'CPU PLAYERS. LEFT OR RIGHT', 'arena:char': ARENA_CHARACTERS_NOTE(world), 'arena:level': 'LEVEL' }[cur && cur.id];
+  const help = { 'arena:weapons': (WEAPON_TYPES.find((w) => w.id === (L && L.weapons)) || WEAPON_TYPES[0]).help, 'arena:bots': host && world.arenaMaxBots() === 0 ? 'THE ARENA IS FULL: 4 PLAYERS' : 'CPU PLAYERS. LEFT OR RIGHT', 'arena:char': ARENA_CHARACTERS_NOTE(world), 'arena:level': 'LEVEL' }[cur && cur.id];
   if (help && cur.id !== 'arena:level') drawFontCentered(ctx, help, TOTAL_W / 2, host ? 126 : 82, '#7f8aa3');
 }
 const ARENA_CHARACTERS_NOTE = (world) => (world.arenaChars().length > 1 ? 'LEFT OR RIGHT' : 'MORE CHARACTERS LATER');

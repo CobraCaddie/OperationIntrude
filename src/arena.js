@@ -20,7 +20,7 @@ export const ARENA = {
   maxPlayers: 4, // people and bots together
   hp: 10, // starting (and maximum) health
   lives: 3, // the third death puts you out
-  damage: { fists: 2, bullet: 2, mine: 5 },
+  damage: { fists: 2, bullet: 2, mg: 1, mine: 5, explosive: 5, grenade: 4, rocket: 5 }, // (mg: one machine gun bullet; explosive / grenade / rocket: everybody the blast touches)
   armour: { amount: 10, respawnSeconds: 150 }, // body armour: extra health in a pool of its own, comes back after a long time
   hitInvulnTicks: 36, // invulnerable this long after a hit (the main game: 80 - 140 ticks)
   spawnSafeTicks: 120, // safe after (re)spawning
@@ -28,15 +28,70 @@ export const ARENA = {
   pickupRespawnSeconds: 30, // pistols, ammo boxes and mines
   startWeapons: ['fist'], // nobody starts with a gun
   pistolAmmo: 15, // what picking up the pistol itself gives
-  ammoBox: 100, // one box of ammo
+  ammoBox: 100, // one box of ammo (bullets: pistol and machine gun share them)
+  ammoBoxGrenades: 3, // ... and the same box gives this many grenades / rockets to somebody who carries that launcher
+  ammoBoxRockets: 2,
   ammoMax: 250,
   mineBox: 5, // one set of mines
   mineMax: 20,
+  // every weapon that can lie on the floor: the number you get with it, the most you can carry and which number it uses (the player's `ammo` / `mines` / `gren` / `rock` / `expl`)
+  weapons: {
+    pistol: { pool: 'ammo', give: 15, max: 250 },
+    machinegun: { pool: 'ammo', give: 40, max: 250 },
+    mine: { pool: 'mines', give: 5, max: 20 },
+    grenade: { pool: 'gren', give: 5, max: 15 },
+    explosive: { pool: 'expl', give: 3, max: 10 },
+    rocket: { pool: 'rock', give: 3, max: 10 },
+  },
+  blastSize: 32, // an explosive / grenade / rocket blast hurts every body that touches this square, centred on it (the main game's)
+  explosiveFuse: 60, // ticks from placing an explosive to the blast (the main game's)
+  explosivesLaidMax: 1, // explosives of yours down at once
   mineLaidMax: 3, // mines of yours lying in the arena at once
   mineVisible: 'owner', // who sees a laid mine: only the one who laid it
   friendlyFire: false,
   ownMineHurts: false,
 };
+
+// ---- the WEAPON TYPE of a match (the lobby's WEAPONS option) ------------------------------------------------------------
+// guns        the pistols (each with its ammo boxes), the mines, the armour and, new, MACHINE GUNS (one beside each armour)
+// explosives  grenade launchers (where the pistols are), EXPLOSIVES (where the mines are), ROCKET launchers (beside the armour), the armour
+// random      every weapon spot (pistol, mine, beside the armour) gets a weapon at random from ALL six, the ammo boxes and the armour stay
+// fists       nothing at all: no weapons, no ammo, no armour
+export const WEAPON_TYPES = [
+  { id: 'guns', label: 'GUNS', help: 'PISTOL, MACHINE GUN, MINES' },
+  { id: 'explosives', label: 'EXPLOSIVES', help: 'GRENADES, ROCKETS, EXPLOSIVES' },
+  { id: 'random', label: 'RANDOM', help: 'ANY WEAPON, ANYWHERE' },
+  { id: 'fists', label: 'FISTS ONLY', help: 'NO WEAPONS, NO ARMOUR' },
+];
+export const WEAPON_IDS = ['pistol', 'machinegun', 'grenade', 'rocket', 'mine', 'explosive']; // the order you cycle through them (after the fists)
+export const weaponTypeLabel = (id) => (WEAPON_TYPES.find((w) => w.id === id) || WEAPON_TYPES[0]).label;
+
+// a small seeded random number generator (everybody gets the same plan from the same seed)
+export function seeded(seed = 1) {
+  let a = seed >>> 0;
+  return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+
+// the pickups of a match: `plan` is the level's list ({ room, id: 'pistol' | 'ammo' | 'mine' | 'armour', x, y }). `beside(armourPickup)` finds a free
+// spot next to an armour ({ x, y } or null): the machine gun / rocket launcher lie there.
+export function weaponPlan(plan, type, seed = 1, beside = () => null) {
+  if (type === 'fists') return [];
+  const base = plan.map((p) => ({ ...p }));
+  const extra = base.filter((p) => p.id === 'armour').map((a) => { const q = beside(a); return q ? { room: a.room, x: q.x, y: q.y } : null; }).filter(Boolean);
+  if (type === 'explosives') return [...base.map((p) => (p.id === 'pistol' ? { ...p, id: 'grenade' } : p.id === 'mine' ? { ...p, id: 'explosive' } : p)), ...extra.map((e) => ({ ...e, id: 'rocket' }))];
+  if (type === 'random') {
+    const rnd = seeded(seed);
+    const spots = [...base.filter((p) => p.id === 'pistol' || p.id === 'mine'), ...extra];
+    const out = base.filter((p) => p.id !== 'pistol' && p.id !== 'mine');
+    let deck = [];
+    for (const sp of spots) {
+      if (!deck.length) { deck = WEAPON_IDS.slice(); for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]]; } } // (every weapon comes up before one repeats)
+      out.push({ ...sp, id: deck.pop() });
+    }
+    return out;
+  }
+  return [...base, ...extra.map((e) => ({ ...e, id: 'machinegun' }))]; // guns
+}
 
 // ---- spawning ----------------------------------------------------------------------------------------
 // spawns: [{ x, y, room? }]; others: positions of the other living players. The spawn whose NEAREST other player is farthest away wins
@@ -107,14 +162,15 @@ export function canHurt(hitterId, victimId, { teams = null, byOwnMine = false } 
 }
 
 // ---- the match -----------------------------------------------------------------------------------------
-const blank = () => ({ hp: ARENA.hp, armour: 0, lives: ARENA.lives, alive: true, out: false, kills: 0, deaths: 0, weapons: [...ARENA.startWeapons], ammo: 0, mines: 0, hitUntil: 0, safeUntil: 0, respawnAt: null, outAt: null, last: null });
+const blank = () => ({ hp: ARENA.hp, armour: 0, lives: ARENA.lives, alive: true, out: false, kills: 0, deaths: 0, weapons: [...ARENA.startWeapons], ammo: 0, mines: 0, gren: 0, rock: 0, expl: 0, hitUntil: 0, safeUntil: 0, respawnAt: null, outAt: null, last: null });
 
 export class ArenaMatch {
   // ids: every player, people and bots (1 - 4)
-  constructor({ ids, solo = ids.length === 1 }) {
+  constructor({ ids, solo = ids.length === 1, relevant = null }) {
     if (ids.length < ARENA.minPlayers || ids.length > ARENA.maxPlayers) throw new Error(`${ids.length} players: the arena needs ${ARENA.minPlayers}-${ARENA.maxPlayers}`);
     this.ids = ids.slice().sort((a, b) => a - b);
     this.solo = solo; // practice: nobody to beat
+    this.relevant = relevant ? new Set(relevant) : null; // the pickup kinds of this match (null = all): an ammo box only counts for what is in play
     this.players = Object.fromEntries(this.ids.map((id) => [id, blank()]));
     this.over = false;
     this.winnerId = null;
@@ -159,6 +215,7 @@ export class ArenaMatch {
     v.weapons = [...ARENA.startWeapons];
     v.ammo = 0;
     v.mines = 0;
+    v.gren = 0; v.rock = 0; v.expl = 0;
     v.last = { killer: killer ?? null, weapon };
     if (killer !== null && killer !== undefined && killer !== victim && this.players[killer]) this.players[killer].kills++;
     this.log.push([now, killer ?? null, victim, weapon]);
@@ -187,23 +244,30 @@ export class ArenaMatch {
   canCollect(id, kind) {
     const p = this.players[id];
     if (!p || !p.alive || p.out) return false;
-    if (kind === 'pistol') return !p.weapons.includes('pistol') || p.ammo < ARENA.ammoMax;
-    if (kind === 'ammo') return p.ammo < ARENA.ammoMax;
-    if (kind === 'mine') return p.mines < ARENA.mineMax;
+    const w = ARENA.weapons[kind];
+    if (w) return !p.weapons.includes(kind) || p[w.pool] < w.max;
+    if (kind === 'ammo') {
+      const bullets = !this.relevant || this.relevant.has('pistol') || this.relevant.has('machinegun');
+      return (bullets && p.ammo < ARENA.ammoMax) || (p.weapons.includes('grenade') && p.gren < ARENA.weapons.grenade.max) || (p.weapons.includes('rocket') && p.rock < ARENA.weapons.rocket.max);
+    }
     if (kind === 'armour') return p.armour < ARENA.armour.amount;
     return false;
   }
   collect(id, kind) {
     if (!this.canCollect(id, kind)) return false;
     const p = this.players[id];
-    if (kind === 'pistol') { if (!p.weapons.includes('pistol')) p.weapons.push('pistol'); p.ammo = Math.min(ARENA.ammoMax, p.ammo + ARENA.pistolAmmo); }
-    else if (kind === 'ammo') p.ammo = Math.min(ARENA.ammoMax, p.ammo + ARENA.ammoBox);
-    else if (kind === 'mine') { if (!p.weapons.includes('mine')) p.weapons.push('mine'); p.mines = Math.min(ARENA.mineMax, p.mines + ARENA.mineBox); }
-    else if (kind === 'armour') p.armour = ARENA.armour.amount;
+    const w = ARENA.weapons[kind];
+    if (w) { if (!p.weapons.includes(kind)) p.weapons.push(kind); p[w.pool] = Math.min(w.max, p[w.pool] + w.give); }
+    else if (kind === 'ammo') {
+      const bullets = !this.relevant || this.relevant.has('pistol') || this.relevant.has('machinegun');
+      if (bullets) p.ammo = Math.min(ARENA.ammoMax, p.ammo + ARENA.ammoBox);
+      if (p.weapons.includes('grenade')) p.gren = Math.min(ARENA.weapons.grenade.max, p.gren + ARENA.ammoBoxGrenades);
+      if (p.weapons.includes('rocket')) p.rock = Math.min(ARENA.weapons.rocket.max, p.rock + ARENA.ammoBoxRockets);
+    } else if (kind === 'armour') p.armour = ARENA.armour.amount;
     return true;
   }
-  useAmmo(id) { const p = this.players[id]; if (!p || p.ammo <= 0) return false; p.ammo--; return true; }
-  useMine(id) { const p = this.players[id]; if (!p || p.mines <= 0) return false; p.mines--; return true; }
+  useAmmo(id, pool = 'ammo') { const p = this.players[id]; if (!p || !(p[pool] > 0)) return false; p[pool]--; return true; } // pool: 'ammo' (bullets) | 'rock' | 'gren' | 'expl' | 'mines'
+  useMine(id) { return this.useAmmo(id, 'mines'); }
 
   // ---- the end
   living() { return this.ids.filter((id) => !this.players[id].out); }

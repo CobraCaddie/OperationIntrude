@@ -10,7 +10,7 @@
 //   * human-like: a reaction delay when somebody comes into view, aim that is sometimes a little off, short stops to "think", the odd
 //     sidestep, bursts instead of non-stop fire, and a mine now and then in a doorway - but it does not stand still and die.
 // ---------------------------------------------------------------------------
-import { ARENA } from './arena.js?v=mx5gra86';
+import { ARENA } from './arena.js?v=mx86i6h2';
 
 export const BOT = {
   replanTicks: 45, // how often the way is worked out again
@@ -33,6 +33,17 @@ export function makeRng(seed = 1) {
   let a = seed >>> 0;
   return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
+
+// the weapon a bot wants in hand: rocket launcher, machine gun, pistol, grenade launcher (that has something left in it), else the fists
+export function pickWeapon(s) {
+  if (s.rock > 0 && s.weapons.includes('rocket')) return 'rocket';
+  if (s.ammo > 0 && s.weapons.includes('machinegun')) return 'machinegun';
+  if (s.ammo > 0 && s.weapons.includes('pistol')) return 'pistol';
+  if (s.gren > 0 && s.weapons.includes('grenade')) return 'grenade';
+  return 'fist';
+}
+const GUN_PICKUPS = ['pistol', 'machinegun', 'grenade', 'rocket'];
+const GRENADE_RANGE = [50, 92]; // a grenade lands about 70 px in front of the thrower: it only throws at somebody that far away
 
 const between = (rnd, [a, b]) => a + rnd() * (b - a);
 const sign = (v) => (v > 0 ? 1 : v < 0 ? -1 : 0);
@@ -82,16 +93,20 @@ export class Bot {
     this.prevHp = total;
     // the room changed
     if (this.lastRoom !== f.room) {
-      if (this.lastRoom !== null && s.mines > 0 && this.rnd() < BOT.mineChance && this.mineState === 0 && sim.mines.filter((m) => m.owner === id).length < ARENA.mineLaidMax) { this.mineState = 1; this.mineT = now; }
+      const canMine = s.mines > 0 && sim.mines.filter((m) => m.owner === id).length < ARENA.mineLaidMax;
+      const canBomb = s.expl > 0 && sim.explosives.filter((x) => x.owner === id).length < ARENA.explosivesLaidMax;
+      if (this.lastRoom !== null && (canMine || canBomb) && this.rnd() < BOT.mineChance && this.mineState === 0) { this.mineState = 1; this.mineT = now; }
       this.lastRoom = f.room;
       this.replanAt = 0;
     }
     // the weapon it wants in hand
-    const hasPistol = s.weapons.includes('pistol');
-    const wantMine = this.mineState === 1;
-    const want = wantMine ? 'mine' : hasPistol && s.ammo > 0 ? 'pistol' : 'fist';
+    const gun = pickWeapon(s);
+    const hasPistol = gun !== 'fist'; // (a gun to shoot, whichever it is)
+    const placeId = s.mines > 0 ? 'mine' : s.expl > 0 ? 'explosive' : null;
+    const wantMine = this.mineState === 1 && placeId !== null;
+    const want = wantMine ? placeId : gun;
     if (f.cur !== want && f.punchT === 0 && now - this.equipAt > 8) { press.equip = true; this.equipAt = now; return this.moveOut(press, null); }
-    if (wantMine && f.cur === 'mine') { // lay it here, then back to the gun
+    if (wantMine && f.cur === placeId) { // lay it here, then back to the gun
       if (now - this.mineT > 10) { press.shoot = true; this.mineState = 0; }
       return press;
     }
@@ -115,7 +130,7 @@ export class Bot {
     if (here.length) {
       const target = here.reduce((a, b) => (Math.hypot(a.x - f.x, a.y - f.y) <= Math.hypot(b.x - f.x, b.y - f.y) ? a : b));
       // no pistol yet and one to be had: it does not pick a fight at a distance, it gets the gun first (but defends itself up close)
-      const gearUp = !hasPistol && sim.pickups.items.some((it) => it.id === 'pistol' && it.back === null);
+      const gearUp = !hasPistol && sim.pickups.items.some((it) => GUN_PICKUPS.includes(it.id) && it.back === null);
       if (!gearUp || Math.hypot(target.x - f.x, target.y - f.y) < 34 || (target.punchT > 0 && Math.hypot(target.x - f.x, target.y - f.y) < 50)) {
         const r = this.fight(sim, f, s, target, press, now);
         if (r) return r;
@@ -129,7 +144,8 @@ export class Bot {
     const dx = e.x - f.x, dy = e.y - f.y;
     const dist = Math.hypot(dx, dy);
     const seenFor = now - (this.seenAt.get(e.id) ?? now);
-    const armed = s.weapons.includes('pistol') && s.ammo > 0;
+    const gun = pickWeapon(s);
+    const armed = gun !== 'fist' && (gun !== 'grenade' || (dist >= GRENADE_RANGE[0] && dist <= GRENADE_RANGE[1]));
     if (now < this.huntUntil && dist > 22) return null; // (following the map to him: it is not changed every tick as the line to him opens and shuts by a pixel)
     const react = seenFor >= (this.reactFor || (this.reactFor = between(this.rnd, BOT.reactTicks)));
     if (!react) { this.turnToward(f, press, sim, e); return press; } // it has just seen him: a moment of surprise
@@ -284,7 +300,8 @@ export class Bot {
     const nav = sim.nav;
     const res = nav.search(f.room, f.x, f.y);
     this.replanAt = now + BOT.replanTicks * (0.8 + this.rnd() * 0.5);
-    const hasPistol = s.weapons.includes('pistol');
+    const gun = pickWeapon(s);
+    const hasPistol = gun !== 'fist';
     const total = s.hp + s.armour;
     let best = null, bestScore = -1e9;
     for (const it of sim.pickups.items) {
@@ -295,8 +312,12 @@ export class Bot {
       const d = res.dist[node];
       let value = 0;
       if (it.id === 'pistol') value = !hasPistol ? 130 : s.ammo < BOT.wantAmmo ? 50 : 8;
-      else if (it.id === 'ammo') value = !hasPistol ? 5 : s.ammo < BOT.wantAmmo ? 85 : s.ammo < 150 ? 30 : 6;
+      else if (it.id === 'machinegun') value = !hasPistol ? 135 : !s.weapons.includes('machinegun') ? 75 : s.ammo < BOT.wantAmmo ? 50 : 8;
+      else if (it.id === 'rocket') value = !hasPistol ? 120 : !s.weapons.includes('rocket') ? 70 : 20;
+      else if (it.id === 'grenade') value = !hasPistol ? 110 : !s.weapons.includes('grenade') ? 55 : 15;
+      else if (it.id === 'ammo') value = !hasPistol ? 5 : (gun === 'rocket' ? s.rock < 2 : gun === 'grenade' ? s.gren < 3 : s.ammo < BOT.wantAmmo) ? 85 : s.ammo < 150 ? 30 : 6;
       else if (it.id === 'mine') value = s.mines < 5 ? 38 : 12;
+      else if (it.id === 'explosive') value = s.expl < 3 ? 40 : 12;
       else if (it.id === 'armour') value = total <= 6 ? 105 : s.armour < 10 ? 45 : 0;
       const score = value - d * 0.55 + this.rnd() * 6;
       if (score > bestScore) { bestScore = score; best = { kind: 'item', item: it.i, node }; }
@@ -310,7 +331,8 @@ export class Bot {
       if (node === null || res.dist[node] < 0) continue;
       if (res.dist[node] < hd) { hd = res.dist[node]; hunt = { kind: 'hunt', node, enemy: e.id }; }
     }
-    const huntValue = hasPistol && s.ammo >= 20 ? 70 - hd * 0.25 : hasPistol ? 25 - hd * 0.2 : 28 - hd * 0.2; // (no gun: gets one first unless there is none left)
+    const strong = hasPistol && (gun === 'rocket' || gun === 'grenade' || s.ammo >= 20);
+    const huntValue = strong ? 70 - hd * 0.25 : hasPistol ? 25 - hd * 0.2 : 28 - hd * 0.2; // (no gun: gets one first unless there is none left)
     this.goal = best && (bestScore >= huntValue || !hunt) && !(hunt && now < this.huntUntil) ? best : hunt || best;
     this.path = this.goal ? nav.pathTo(res, this.goal.node) : null;
     this.pi = 0; this.tAxis = null;

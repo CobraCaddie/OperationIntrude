@@ -1,17 +1,17 @@
-import { windStep } from './wind.js?v=mx5gra86';
-import { placeMine, MINE } from './mines.js?v=mx5gra86';
-import { springWetDraw } from './spring.js?v=mx5gra86';
-import { drawInWater } from './water.js?v=mx5gra86';
-import { playerLook, lookOffsetKey } from './looks.js?v=mx5gra86';
-import { placeExplosive, EXPLOSIVE } from './explosives.js?v=mx5gra86';
-import { fireMissile, MISSILE } from './missile.js?v=mx5gra86';
-import { fireGrenade, GRENADE } from './grenade.js?v=mx5gra86';
-import { KEYS, PLAYER, CARDBOARD, CHARACTERS, HURT, RULES, GUN_TIP, BULLET_LIFT, PUNCH_WALL } from './config.js?v=mx5gra86';
-import { DIR_VEC, rectsOverlap, bulletBox } from './util.js?v=mx5gra86';
-import { drawSprite } from './assets.js?v=mx5gra86';
-import { elevatorHeld } from './elevator.js?v=mx5gra86';
-import { cardboardPic } from './cardboard.js?v=mx5gra86';
-import { offsetOf, ticksOf, cycleIndex } from './anims.js?v=mx5gra86';
+import { windStep } from './wind.js?v=mx86i6h2';
+import { placeMine, MINE } from './mines.js?v=mx86i6h2';
+import { springWetDraw } from './spring.js?v=mx86i6h2';
+import { drawInWater } from './water.js?v=mx86i6h2';
+import { playerLook, lookOffsetKey } from './looks.js?v=mx86i6h2';
+import { placeExplosive, EXPLOSIVE } from './explosives.js?v=mx86i6h2';
+import { fireMissile, MISSILE } from './missile.js?v=mx86i6h2';
+import { fireGrenade, GRENADE } from './grenade.js?v=mx86i6h2';
+import { KEYS, PLAYER, CARDBOARD, CHARACTERS, HURT, RULES, GUN_TIP, BULLET_LIFT, PUNCH_WALL } from './config.js?v=mx86i6h2';
+import { DIR_VEC, rectsOverlap, bulletBox } from './util.js?v=mx86i6h2';
+import { drawSprite } from './assets.js?v=mx86i6h2';
+import { elevatorHeld } from './elevator.js?v=mx86i6h2';
+import { cardboardPic } from './cardboard.js?v=mx86i6h2';
+import { offsetOf, ticksOf, cycleIndex } from './anims.js?v=mx86i6h2';
 
 // draw a sprite at its place plus the nudge saved for it in the animation editor (N)
 const drawAt = (ctx, spr, x, y, pal, key) => { const [dx, dy] = offsetOf(key); drawSprite(ctx, spr, x + dx, y + dy, pal); };

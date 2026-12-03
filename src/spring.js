@@ -10,11 +10,11 @@
 //     (art: assets/sprites/enemies/guard_spring, tools/make-spring-guards.py; the dogs wear nothing);
 //   * SOUND (made in the browser, no files): a soft rain bed, a very quiet breeze and thunder after each flash, all scaled by the SFX VOLUME.
 // The preview this was approved from: the Spring Season Lab (artifact). Nothing here changes the other skins.
-import { windAt, STEP_TICKS, treeBg, roomAnimName, EXTRA } from './treeanim.js?v=mx5gra86';
-import { WaterRipple } from './waterrip.js?v=mx5gra86';
-import { loadImage } from './assets.js?v=mx5gra86';
-import { VERSION } from './versions.js?v=mx5gra86';
-import { isSpringWeatherRoom } from './snow.js?v=mx5gra86';
+import { windAt, STEP_TICKS, treeBg, roomAnimName, EXTRA } from './treeanim.js?v=mx86i6h2';
+import { WaterRipple } from './waterrip.js?v=mx86i6h2';
+import { loadImage } from './assets.js?v=mx86i6h2';
+import { VERSION } from './versions.js?v=mx86i6h2';
+import { isSpringWeatherRoom } from './snow.js?v=mx86i6h2';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const lerp = (a, b, t) => a + (b - a) * t;
