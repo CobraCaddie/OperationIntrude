@@ -2,7 +2,7 @@
 // (rooms, sprites, effects - NOT the HUD panels or the text windows) gets a low-light dark blue tint. Bright places stay lit: the warm, bright ground
 // (the paths outside), snow and lamps keep most of their light, dark ground (grass, trees, indoor floors) goes darker and bluer.
 // It reads the finished picture of the play area and writes it back (256 x 192 pixels, about 1 ms).
-import { GAME_W, GAME_H, SIDE_PAD } from './config.js?v=mx86i6h2';
+import { GAME_W, GAME_H, SIDE_PAD } from './config.js?v=mx86y55h';
 
 export const NIGHT_LEVELS = {
   off: null,

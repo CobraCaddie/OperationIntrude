@@ -4,7 +4,7 @@
 // without a folder of pictures for each. Slots of the NEW art: 2 outline, 3 / 4 / 8 uniform (dark / mid / light), 5 hair brown, 7 hair gold, 6 / 9 / 10 skin.
 // The OLD art only has 1 outline, 11 (uniform) and 12 skin; there the beard and the hair are the outline black and the gloves are black.
 // ---------------------------------------------------------------------------
-import { Sprite } from './palette.js?v=mx86i6h2';
+import { Sprite } from './palette.js?v=mx86y55h';
 
 // Both heads are switched OFF for now (set on: true to bring them back); the code and the drawn patches stay.
 const ALL_HEADS = [{ id: 'default', label: 'DEFAULT', on: true }, { id: 'mullet', label: 'MULLET AND BEARD', on: false }, { id: 'balaclava', label: 'BALACLAVA', on: false }];

@@ -10,7 +10,9 @@
 //   * human-like: a reaction delay when somebody comes into view, aim that is sometimes a little off, short stops to "think", the odd
 //     sidestep, bursts instead of non-stop fire, and a mine now and then in a doorway - but it does not stand still and die.
 // ---------------------------------------------------------------------------
-import { ARENA } from './arena.js?v=mx86i6h2';
+import { ARENA } from './arena.js?v=mx86y55h';
+import { GRENADE_ARENA, MG, ROCKET } from './arenafighter.js?v=mx86y55h';
+import { SHOT } from './arenafighter.js?v=mx86y55h';
 
 export const BOT = {
   replanTicks: 45, // how often the way is worked out again
@@ -43,7 +45,27 @@ export function pickWeapon(s) {
   return 'fist';
 }
 const GUN_PICKUPS = ['pistol', 'machinegun', 'grenade', 'rocket'];
-const GRENADE_RANGE = [50, 92]; // a grenade lands about 70 px in front of the thrower: it only throws at somebody that far away
+const GRENADE_MIN = 40; // closer than this a bot does not throw a grenade (it lands about 70 px ahead): it punches
+const GRENADE_FLIGHT = 63; // ticks a grenade is in the air
+const BULLET_SPEED = { pistol: SHOT.speed, machinegun: 3, rocket: ROCKET.speed };
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+// ---- PERSONALITIES: every bot is a little different, like people are. A bot gets one by its number (and a little random spread of its own).
+//   tol        how far off the line it still fires (x the usual aim tolerance): small = good aim
+//   lead       how much it leads a moving target (0 = fires where he is, 1 = where he will be)
+//   react      ticks from seeing somebody to the first shot
+//   err        rocket aim error (px, picked again after each shot): the blast reaches about 16 px, so a bigger error means a miss
+//   gerr       the same for grenades;  gskill  how closely it wants the landing spot on him (1 = tight)
+//   aggro      how much it prefers hunting to collecting things;  trap  how often it lays a mine / explosive when it walks through a door
+//   sidestep   how often it dodges sideways;  burst / pause  how long its bursts and pauses are;  think  how often it stops to think
+//   grenadeLove how often it picks the grenade launcher when it has one and somebody is the right distance away
+export const STYLES = [
+  { name: 'all-rounder', tol: 1, lead: 0.55, react: [14, 34], err: [3, 12], gerr: [4, 14], gskill: 0.7, aggro: 0, trap: 0.25, sidestep: 0.012, burst: 1, pause: 1, think: 1, grenadeLove: 0.35 },
+  { name: 'sharpshooter', tol: 0.55, lead: 0.95, react: [20, 46], err: [0, 6], gerr: [0, 7], gskill: 1, aggro: -12, trap: 0.15, sidestep: 0.006, burst: 1.3, pause: 1.3, think: 0.8, grenadeLove: 0.5 },
+  { name: 'rusher', tol: 1.5, lead: 0.25, react: [7, 20], err: [6, 22], gerr: [8, 24], gskill: 0.35, aggro: 28, trap: 0.1, sidestep: 0.022, burst: 0.8, pause: 0.6, think: 0.5, grenadeLove: 0.2 },
+  { name: 'trapper', tol: 1.1, lead: 0.5, react: [16, 38], err: [2, 14], gerr: [3, 12], gskill: 0.8, aggro: -6, trap: 0.7, sidestep: 0.01, burst: 1, pause: 1.1, think: 1.5, grenadeLove: 0.6 },
+];
+const jitter = (rnd, v, k = 0.18) => v * (1 + (rnd() * 2 - 1) * k);
 
 const between = (rnd, [a, b]) => a + rnd() * (b - a);
 const sign = (v) => (v > 0 ? 1 : v < 0 ? -1 : 0);
@@ -52,6 +74,13 @@ export class Bot {
   constructor(id, seed = id * 7919) {
     this.id = id;
     this.rnd = makeRng(seed);
+    const base = STYLES[(id + 1) % STYLES.length]; // (bots 2, 3 and 4 get three different ones)
+    this.style = base.name;
+    this.T = { ...base, tol: jitter(this.rnd, base.tol), lead: clamp(jitter(this.rnd, base.lead), 0, 1), gskill: clamp(jitter(this.rnd, base.gskill), 0.2, 1), react: base.react.map((v) => Math.round(jitter(this.rnd, v))), sidestep: jitter(this.rnd, base.sidestep), trap: clamp(jitter(this.rnd, base.trap), 0, 1) };
+    this.gun = null; this.gunAt = -999; // the weapon it has picked (kept for a moment: it does not flick between them)
+    this.vels = new Map(); // enemy id -> { x, y, vx, vy }: how he is moving (so it can lead him)
+    this.aimOff = [0, 0]; // this shot's aiming mistake (rockets)
+    this.gErr = null; this.gDir = null; this.gDirAt = 0;
     this.path = null; // [{ room, cx, cy, warp }]
     this.pi = 0;
     this.goal = null; // { kind, node?, item?, enemy? }
@@ -95,12 +124,13 @@ export class Bot {
     if (this.lastRoom !== f.room) {
       const canMine = s.mines > 0 && sim.mines.filter((m) => m.owner === id).length < ARENA.mineLaidMax;
       const canBomb = s.expl > 0 && sim.explosives.filter((x) => x.owner === id).length < ARENA.explosivesLaidMax;
-      if (this.lastRoom !== null && (canMine || canBomb) && this.rnd() < BOT.mineChance && this.mineState === 0) { this.mineState = 1; this.mineT = now; }
+      if (this.lastRoom !== null && (canMine || canBomb) && this.rnd() < this.T.trap && this.mineState === 0) { this.mineState = 1; this.mineT = now; }
       this.lastRoom = f.room;
       this.replanAt = 0;
     }
     // the weapon it wants in hand
-    const gun = pickWeapon(s);
+    const near = sim.ids.filter((o) => o !== id && sim.st(o).alive && !sim.st(o).out).map((o) => sim.f(o)).filter((e) => e.room === f.room && !e.tr).map((e) => Math.hypot(e.x - f.x, e.y - f.y));
+    const gun = this.chooseGun(s, near.length ? Math.min(...near) : null, now);
     const hasPistol = gun !== 'fist'; // (a gun to shoot, whichever it is)
     const placeId = s.mines > 0 ? 'mine' : s.expl > 0 ? 'explosive' : null;
     const wantMine = this.mineState === 1 && placeId !== null;
@@ -112,7 +142,7 @@ export class Bot {
     }
     if (wantMine && now - this.mineT > 60) this.mineState = 0; // (could not equip it)
     if (now < this.holdUntil) { this.turnToward(f, press, sim); return press; }
-    if (this.rnd() < BOT.thinkChance) { this.holdUntil = now + between(this.rnd, BOT.thinkTicks); return press; }
+    if (this.rnd() < BOT.thinkChance * this.T.think) { this.holdUntil = now + between(this.rnd, BOT.thinkTicks); return press; }
 
     // enemies it can deal with right now: alive, same room, not in a black screen
     const foes = sim.ids.filter((o) => o !== id && sim.st(o).alive && !sim.st(o).out).map((o) => sim.f(o));
@@ -125,7 +155,8 @@ export class Bot {
     for (const k of [...this.seenAt.keys()]) if (!here.some((e) => e.id === k)) this.seenAt.delete(k);
     for (const e of here) if (!this.seenAt.has(e.id)) this.seenAt.set(e.id, now);
 
-    if (now - this.tolAt > 40) { this.tol = between(this.rnd, BOT.aimTolerance); this.tolAt = now; }
+    for (const e of here) this.watch(e, now);
+    if (now - this.tolAt > 40) { this.tol = between(this.rnd, BOT.aimTolerance) * this.T.tol * (this.rnd() < 0.12 ? 1.8 : 1); this.tolAt = now; } // (now and then a sloppy spell)
 
     if (here.length) {
       const target = here.reduce((a, b) => (Math.hypot(a.x - f.x, a.y - f.y) <= Math.hypot(b.x - f.x, b.y - f.y) ? a : b));
@@ -144,18 +175,26 @@ export class Bot {
     const dx = e.x - f.x, dy = e.y - f.y;
     const dist = Math.hypot(dx, dy);
     const seenFor = now - (this.seenAt.get(e.id) ?? now);
-    const gun = pickWeapon(s);
-    const armed = gun !== 'fist' && (gun !== 'grenade' || (dist >= GRENADE_RANGE[0] && dist <= GRENADE_RANGE[1]));
+    const gun = this.gun && this.gun !== 'fist' ? this.gun : pickWeapon(s);
+    const armed = gun !== 'fist' && (gun !== 'grenade' || dist >= GRENADE_MIN);
     if (now < this.huntUntil && dist > 22) return null; // (following the map to him: it is not changed every tick as the line to him opens and shuts by a pixel)
-    const react = seenFor >= (this.reactFor || (this.reactFor = between(this.rnd, BOT.reactTicks)));
+    const react = seenFor >= (this.reactFor || (this.reactFor = between(this.rnd, this.T.react)));
     if (!react) { this.turnToward(f, press, sim, e); return press; } // it has just seen him: a moment of surprise
     this.reactFor = 0;
+    if (armed && gun === 'grenade' && dist < 130) return this.fightGrenade(sim, f, e, press, now);
     if (armed && dist < BOT.gunRange) {
+      // it aims at where he WILL be (as far as its style leads him), and a rocket with a mistake of a few pixels: not every shot is a hit
+      const sp = BULLET_SPEED[gun] || 2;
+      const [vx, vy] = this.vel(e);
+      const t = dist / sp;
+      const lx = this.T.lead * vx * t, ly = this.T.lead * vy * t;
+      const dx = e.x + lx - f.x + (gun === 'rocket' ? this.aimOff[0] : 0), dy = e.y + ly - f.y + (gun === 'rocket' ? this.aimOff[1] : 0);
       // line up: the axis with the smaller offset is the one to fix, then face along the other
       // lined up = within the aim tolerance; once lined up it stays so until he is a few pixels further off (no chasing his last pixel up and down)
       // and a wall that stops it from getting any closer to his row / column counts as lined up too
       const wallV = Math.abs(dx) <= 12 && this.stepBlocked(sim, f, dx > 0 ? 'right' : 'left'), wallH = Math.abs(dy) <= 12 && this.stepBlocked(sim, f, dy > 0 ? 'down' : 'up');
-      const alignedV = Math.abs(dx) <= (this.holdV ? this.tol + 5 : this.tol) || wallV, alignedH = Math.abs(dy) <= (this.holdH ? this.tol + 5 : this.tol) || wallH;
+      const tolG = gun === 'rocket' ? this.tol + 3 : this.tol; // (the blast is wider than a bullet)
+      const alignedV = Math.abs(dx) <= (this.holdV ? tolG + 5 : tolG) || wallV, alignedH = Math.abs(dy) <= (this.holdH ? tolG + 5 : tolG) || wallH;
       this.holdV = alignedV; this.holdH = alignedH;
       const clear = this.lineClear(sim, f, e);
       if ((alignedV || alignedH) && clear) {
@@ -163,9 +202,10 @@ export class Bot {
         if (f.facing !== dir) { press.dir = dir; return press; } // turn (it also steps a pixel: that is a human's turn too)
         if (now >= this.pauseUntil && f.shotCd === 0) {
           press.shoot = true;
-          if (this.burstLeft <= 0) this.burstLeft = Math.round(between(this.rnd, BOT.burst));
-          if (--this.burstLeft <= 0) this.pauseUntil = now + between(this.rnd, BOT.pauseTicks);
-        } else if (dist > 60 && this.rnd() < BOT.sidestepChance) { this.sideT = 12; this.sideDir = alignedH ? (this.rnd() < 0.5 ? 'up' : 'down') : (this.rnd() < 0.5 ? 'left' : 'right'); }
+          if (gun === 'rocket') { const e2 = between(this.rnd, this.T.err); this.aimOff = [(this.rnd() < 0.5 ? -1 : 1) * e2 * this.rnd(), (this.rnd() < 0.5 ? -1 : 1) * e2 * this.rnd()]; this.pauseUntil = now + between(this.rnd, [30, 70]); } // (the next rocket gets a new mistake, and it waits for the launcher)
+          if (this.burstLeft <= 0) this.burstLeft = Math.max(1, Math.round(between(this.rnd, BOT.burst) * this.T.burst));
+          if (--this.burstLeft <= 0) this.pauseUntil = Math.max(this.pauseUntil, now + between(this.rnd, BOT.pauseTicks) * this.T.pause);
+        } else if (dist > 60 && this.rnd() < this.T.sidestep) { this.sideT = 12; this.sideDir = alignedH ? (this.rnd() < 0.5 ? 'up' : 'down') : (this.rnd() < 0.5 ? 'left' : 'right'); }
         if (this.sideT > 0) { this.sideT--; press.dir = this.sideDir; }
         return press;
       }
@@ -192,6 +232,62 @@ export class Bot {
     }
     if (this.fixLat ? lateral > 2 : lateral > 6) { this.fixLat = true; press.dir = Math.abs(dx) > Math.abs(dy) ? (dy > 0 ? 'down' : 'up') : (dx > 0 ? 'right' : 'left'); } // (once it starts to centre on him it finishes that, instead of switching at the edge of the limit)
     else { this.fixLat = false; press.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'); }
+    return this.avoidWalls(sim, f, press);
+  }
+
+  // which weapon it holds: rocket launcher, machine gun, pistol, grenade launcher (what has something left in it); now and then, with somebody about 50 - 110 px away, it prefers the grenades.
+  // The pick is kept for a moment so it does not flick between weapons.
+  chooseGun(s, dist, now) {
+    const ok = { rocket: s.weapons.includes('rocket') && s.rock > 0, machinegun: s.weapons.includes('machinegun') && s.ammo > 0, pistol: s.weapons.includes('pistol') && s.ammo > 0, grenade: s.weapons.includes('grenade') && s.gren > 0 };
+    if (this.gun && this.gun !== 'fist' && ok[this.gun] && now - this.gunAt < 50) return this.gun;
+    if (this.gun === 'fist' && !ok.rocket && !ok.machinegun && !ok.pistol && !ok.grenade) return 'fist';
+    this.gunAt = now;
+    const order = [];
+    if (ok.grenade && dist !== null && dist >= 48 && dist <= 110 && this.rnd() < this.T.grenadeLove) order.push('grenade');
+    if (ok.rocket && (dist === null || dist > 30)) order.push('rocket');
+    for (const w of ['machinegun', 'pistol', 'grenade', 'rocket']) if (ok[w]) order.push(w);
+    this.gun = order[0] || 'fist';
+    return this.gun;
+  }
+
+  // how an enemy is moving (px per tick, smoothed), from where it saw him last tick
+  watch(e, now) {
+    const v = this.vels.get(e.id);
+    if (v && v.t === now - 1 && v.room === e.room) { v.vx = v.vx * 0.7 + (e.x - v.x) * 0.3; v.vy = v.vy * 0.7 + (e.y - v.y) * 0.3; v.x = e.x; v.y = e.y; v.t = now; }
+    else this.vels.set(e.id, { x: e.x, y: e.y, vx: 0, vy: 0, t: now, room: e.room });
+  }
+  vel(e) { const v = this.vels.get(e.id); return v ? [v.vx, v.vy] : [0, 0]; }
+
+  // THROWING A GRENADE: it lands a fixed distance in front of the thrower (by the way he faces), so the bot works out where HIS grenade would land
+  // facing each way and walks until one of those spots is where the enemy will be when it comes down (about a second later; as far as its style leads him).
+  // Its aim has a small mistake of its own, so it does not always land on him.
+  fightGrenade(sim, f, e, press, now) {
+    const room = sim.level.room(f.room);
+    const [vx, vy] = this.vel(e);
+    if (!this.gErr) { const g = between(this.rnd, this.T.gerr); this.gErr = [(this.rnd() < 0.5 ? -1 : 1) * g * this.rnd(), (this.rnd() < 0.5 ? -1 : 1) * g * this.rnd()]; }
+    const tx = e.x + vx * GRENADE_FLIGHT * this.T.lead + this.gErr[0], ty = e.y + vy * GRENADE_FLIGHT * this.T.lead + this.gErr[1];
+    let best = null;
+    for (const dir of ['right', 'left', 'up', 'down']) {
+      const [ox, oy] = GRENADE_ARENA.target[dir];
+      const lx = clamp(f.x + ox, 0, room.w), ly = clamp(f.y + oy, 0, room.h);
+      const d = Math.hypot(tx - lx, ty - ly);
+      if (!best || d < best.d - (dir === this.gDir ? 0 : 0)) best = { dir, d, lx, ly };
+    }
+    if (this.gDir && now - this.gDirAt < 25) { // (it keeps the way it has picked for a moment: no flipping between two as it walks)
+      const [ox, oy] = GRENADE_ARENA.target[this.gDir];
+      const lx = clamp(f.x + ox, 0, room.w), ly = clamp(f.y + oy, 0, room.h);
+      const d = Math.hypot(tx - lx, ty - ly);
+      if (d <= best.d + 14) best = { dir: this.gDir, d, lx, ly };
+    }
+    if (best.dir !== this.gDir) { this.gDir = best.dir; this.gDirAt = now; }
+    const reach = 6 + 8 * this.T.gskill; // how close the landing spot has to be to him before it throws
+    if (best.d <= reach) {
+      if (f.facing !== best.dir) { press.dir = best.dir; return press; } // turn (a human's turn steps a pixel too)
+      if (now >= this.pauseUntil && f.shotCd === 0) { press.shoot = true; this.pauseUntil = now + between(this.rnd, [50, 100]); this.gErr = null; }
+      return press;
+    }
+    const mx = tx - best.lx, my = ty - best.ly; // walk so that the landing spot moves onto him
+    press.dir = Math.abs(mx) >= Math.abs(my) ? (mx > 0 ? 'right' : 'left') : (my > 0 ? 'down' : 'up');
     return this.avoidWalls(sim, f, press);
   }
 
@@ -300,7 +396,7 @@ export class Bot {
     const nav = sim.nav;
     const res = nav.search(f.room, f.x, f.y);
     this.replanAt = now + BOT.replanTicks * (0.8 + this.rnd() * 0.5);
-    const gun = pickWeapon(s);
+    const gun = this.gun || pickWeapon(s);
     const hasPistol = gun !== 'fist';
     const total = s.hp + s.armour;
     let best = null, bestScore = -1e9;
@@ -332,7 +428,7 @@ export class Bot {
       if (res.dist[node] < hd) { hd = res.dist[node]; hunt = { kind: 'hunt', node, enemy: e.id }; }
     }
     const strong = hasPistol && (gun === 'rocket' || gun === 'grenade' || s.ammo >= 20);
-    const huntValue = strong ? 70 - hd * 0.25 : hasPistol ? 25 - hd * 0.2 : 28 - hd * 0.2; // (no gun: gets one first unless there is none left)
+    const huntValue = (strong ? 70 - hd * 0.25 : hasPistol ? 25 - hd * 0.2 : 28 - hd * 0.2) + this.T.aggro; // (no gun: gets one first unless there is none left)
     this.goal = best && (bestScore >= huntValue || !hunt) && !(hunt && now < this.huntUntil) ? best : hunt || best;
     this.path = this.goal ? nav.pathTo(res, this.goal.node) : null;
     this.pi = 0; this.tAxis = null;

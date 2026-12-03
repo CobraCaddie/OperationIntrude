@@ -18,12 +18,12 @@
 //    and does not answer when his number is dialled (NO ANSWER).
 // Text is drawn with the title font (src/fontsheet.js).
 // ---------------------------------------------------------------------------
-import { SIDE_PAD, KEYS, XCVR_AUDIO } from './config.js?v=mx86i6h2';
-import { drawFont, drawFontCentered } from './fontsheet.js?v=mx86i6h2';
-import { hudNew, hudPanel } from './hudstyle.js?v=mx86i6h2';
-import { scriptPage } from './versions.js?v=mx86i6h2';
-import { effectiveCalls } from './calls.js?v=mx86i6h2';
-import { CALLERS, CALL_COLS, CALL_ROWS, wrapCall } from '../tools/dataformat.js?v=mx86i6h2';
+import { SIDE_PAD, KEYS, XCVR_AUDIO } from './config.js?v=mx86y55h';
+import { drawFont, drawFontCentered } from './fontsheet.js?v=mx86y55h';
+import { hudNew, hudPanel } from './hudstyle.js?v=mx86y55h';
+import { scriptPage } from './versions.js?v=mx86y55h';
+import { effectiveCalls } from './calls.js?v=mx86y55h';
+import { CALLERS, CALL_COLS, CALL_ROWS, wrapCall } from '../tools/dataformat.js?v=mx86y55h';
 
 export { CALLERS, CALL_COLS, CALL_ROWS, wrapCall };
 

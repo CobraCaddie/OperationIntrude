@@ -7,7 +7,7 @@
 //     things a real controller does (src/input.js press / release), so every menu and every setting works.
 //   - menus can still be tapped: a tap on the game itself is the mouse click the game already understands. The controls are separate elements beside it.
 // ---------------------------------------------------------------------------
-import { KEYS, GAME_W, GAME_H, SIDE_PAD } from './config.js?v=mx86i6h2';
+import { KEYS, GAME_W, GAME_H, SIDE_PAD } from './config.js?v=mx86y55h';
 
 const CW = GAME_W + SIDE_PAD * 2; // 342
 const CH = GAME_H; // 192

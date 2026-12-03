@@ -9,20 +9,20 @@
 //   ar_take a pickup was taken           ar_door a door opened           ar_hit  a punch / bullet / mine landed on YOUR body (the victim decides)
 //   ar_kill who killed whom (the kill feed, and the killer's computer scores)      ar_leave  somebody quit
 // ---------------------------------------------------------------------------
-import { GAME_W, GAME_H, SIDE_PAD, KEYS, actionCode, PICKUP_TRACK, TICK_RATE } from './config.js?v=mx86i6h2';
-import { ALL_ARENA_LEVELS as ARENA_LEVELS } from './arenalevels.js?v=mx86i6h2';
-import { ArenaSim } from './arenasim.js?v=mx86i6h2';
-import { Bot } from './arenabots.js?v=mx86i6h2';
-import { Player } from './player.js?v=mx86i6h2';
-import { loadImage, makePlaceholderBg } from './assets.js?v=mx86i6h2';
-import { drawFont, drawFontCentered, fontWidth } from './fontsheet.js?v=mx86i6h2';
-import { drawText } from './font.js?v=mx86i6h2';
-import { itemSprite, menuSprite } from './inventory.js?v=mx86i6h2';
-import { drawMines, drawBlasts } from './mines.js?v=mx86i6h2';
-import { grenadeArt } from './grenade.js?v=mx86i6h2';
-import { offsetOf } from './anims.js?v=mx86i6h2';
-import { drawPistol } from './panels.js?v=mx86i6h2';
-import { ARENA, weaponTypeLabel } from './arena.js?v=mx86i6h2';
+import { GAME_W, GAME_H, SIDE_PAD, KEYS, actionCode, PICKUP_TRACK, TICK_RATE } from './config.js?v=mx86y55h';
+import { ALL_ARENA_LEVELS as ARENA_LEVELS } from './arenalevels.js?v=mx86y55h';
+import { ArenaSim } from './arenasim.js?v=mx86y55h';
+import { Bot } from './arenabots.js?v=mx86y55h';
+import { Player } from './player.js?v=mx86y55h';
+import { loadImage, makePlaceholderBg } from './assets.js?v=mx86y55h';
+import { drawFont, drawFontCentered, fontWidth } from './fontsheet.js?v=mx86y55h';
+import { drawText } from './font.js?v=mx86y55h';
+import { itemSprite, menuSprite } from './inventory.js?v=mx86y55h';
+import { drawMines, drawBlasts } from './mines.js?v=mx86y55h';
+import { grenadeArt } from './grenade.js?v=mx86y55h';
+import { offsetOf } from './anims.js?v=mx86y55h';
+import { drawPistol } from './panels.js?v=mx86y55h';
+import { ARENA, weaponTypeLabel } from './arena.js?v=mx86y55h';
 
 const DEATH_SOUND_SECONDS = 4; // the death sound is cut after this long
 export const WIN_TRACK = 11; // NSF track played when YOU win a match (not a practice round)

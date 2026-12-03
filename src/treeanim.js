@@ -3,7 +3,7 @@
 // the motion is a port of tools/tree_anim_ref.py (the version that was approved). One shared wind drives everything: gusts come and go,
 // the direction eases round, leaves lean and flutter, treetops swing more than their bases, palm fronds and branches follow a moment later.
 // The picture shown (old or new room, whatever the room has loaded) is re-drawn every STEP_TICKS ticks; only 'default' map skin animates.
-import { loadImage } from './assets.js?v=mx86i6h2';
+import { loadImage } from './assets.js?v=mx86y55h';
 
 export const EXTRA = { on: true }; // the EXTRA ANIM option (set by main.js)
 const T = 48; // steps in one loop

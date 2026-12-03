@@ -8,7 +8,7 @@
 // The numbers (points, rank names and limits) are PLACEHOLDERS to tune once the main game can be finished. Nothing calls
 // world.finishRun() yet: there is no ending in the game, so the main game table stays empty until then.
 // ---------------------------------------------------------------------------
-import { DIFFICULTY_ORDER, DIFFICULTIES } from './config.js?v=mx86i6h2';
+import { DIFFICULTY_ORDER, DIFFICULTIES } from './config.js?v=mx86y55h';
 
 export const KEEP = 10; // entries kept on every page
 const LS_SCORES = 'stealthgame.scores.v1';

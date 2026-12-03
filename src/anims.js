@@ -8,11 +8,11 @@
 // Timing keys:   player/<set>/<dir>/walk, player/death, guard/armed/<dir>/walk, guard/armed/<dir>/run
 // The game reads these through offsetOf() / cycleTicks(); the editor (setupAnimPanel in main.js) edits them.
 // ---------------------------------------------------------------------------
-import { PLAYER, DIRS, ENEMY_TYPES, BULLET_LIFT } from './config.js?v=mx86i6h2';
-import { gasFrame, GAS_TICKS } from './gas.js?v=mx86i6h2';
-import { ITEM_SPRITE_IDS, WEAPON_SPRITE_IDS, itemSprite, prisonerImage, PRISONER_FRAME_TICKS } from './inventory.js?v=mx86i6h2';
+import { PLAYER, DIRS, ENEMY_TYPES, BULLET_LIFT } from './config.js?v=mx86y55h';
+import { gasFrame, GAS_TICKS } from './gas.js?v=mx86y55h';
+import { ITEM_SPRITE_IDS, WEAPON_SPRITE_IDS, itemSprite, prisonerImage, PRISONER_FRAME_TICKS } from './inventory.js?v=mx86y55h';
 
-import { ANIM_DEFAULTS } from './anim-defaults.js?v=mx86i6h2';
+import { ANIM_DEFAULTS } from './anim-defaults.js?v=mx86y55h';
 
 export const ANIM = { offsets: { ...ANIM_DEFAULTS.offsets }, ticks: { ...ANIM_DEFAULTS.ticks } };
 const ZERO = [0, 0];

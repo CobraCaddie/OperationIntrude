@@ -14,9 +14,9 @@
 // Times are rounded to the song's own 60 Hz play ticks.
 // ---------------------------------------------------------------------------
 
-import { KssEngine } from './kss.js?v=mx86i6h2';
-import { Mp3Engine } from './mp3.js?v=mx86i6h2';
-import { findLoop } from './looptools.js?v=mx86i6h2';
+import { KssEngine } from './kss.js?v=mx86y55h';
+import { Mp3Engine } from './mp3.js?v=mx86y55h';
+import { findLoop } from './looptools.js?v=mx86y55h';
 
 const CPU_HZ = 1789773;
 const SENTINEL = 0x5ff0; // the routine "returns" to here when it is done

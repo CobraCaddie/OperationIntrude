@@ -3,9 +3,9 @@
 // plays there. The blast itself hurts nobody (it is only for the eyes), and mines never hurt you.
 // Everything you may want to change is in MINE below; the blast pictures are assets/sprites/effects/explosion_1.png,
 // explosion_2.png ... (pink = see-through); until they exist a plain placeholder blast is drawn.
-import { loadImage } from './assets.js?v=mx86i6h2';
-import { carryMax } from './config.js?v=mx86i6h2';
-import { itemSprite } from './inventory.js?v=mx86i6h2';
+import { loadImage } from './assets.js?v=mx86y55h';
+import { carryMax } from './config.js?v=mx86y55h';
+import { itemSprite } from './inventory.js?v=mx86y55h';
 
 export const MINE = {
   max: 3, // mines that can be on a screen at once

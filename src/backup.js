@@ -13,11 +13,11 @@
 //    comes 1 tick later; the 340 tick clock of that room then counts from that first guard instead of the global one.
 //    A room's alert can be triggered once: when a guard spots you first, the camera is out of action, and after the camera has
 //    fired it cannot fire again.
-import { TILE, RULES } from './config.js?v=mx86i6h2';
-import { Enemy } from './enemy.js?v=mx86i6h2';
-import { loadImage } from './assets.js?v=mx86i6h2';
-import { itemSprite } from './inventory.js?v=mx86i6h2';
-import { laserGlow, laserSparks } from './laserfx.js?v=mx86i6h2';
+import { TILE, RULES } from './config.js?v=mx86y55h';
+import { Enemy } from './enemy.js?v=mx86y55h';
+import { loadImage } from './assets.js?v=mx86y55h';
+import { itemSprite } from './inventory.js?v=mx86y55h';
+import { laserGlow, laserSparks } from './laserfx.js?v=mx86y55h';
 
 export const BACKUP = {
   maxGuards: 4, // living guards in a room at once

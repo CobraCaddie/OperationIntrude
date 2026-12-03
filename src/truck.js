@@ -8,8 +8,8 @@
 //            16 ticks and you are warped (30 tick black screen) to the room / spot set in the editor. (The clip's look-around and look-north of the guard is left out.)
 // Data: room.meta.truck = { move: { on, ticks }, capture: { on, ticks, room, x, y } }; the TEXT is the same in every truck room (TRUCK_TEXT)
 // ---------------------------------------------------------------------------
-import { Enemy } from './enemy.js?v=mx86i6h2';
-import { startText } from './textbox.js?v=mx86i6h2';
+import { Enemy } from './enemy.js?v=mx86y55h';
+import { startText } from './textbox.js?v=mx86y55h';
 
 export const TRUCK = {
   count: 30,

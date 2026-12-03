@@ -13,7 +13,7 @@
 //
 // A "map" is a flat array of tile numbers, w tiles wide (8x8 level; w and h should be even).
 // ---------------------------------------------------------------------------
-import { classifyTile } from './tileclass.js?v=mx86i6h2';
+import { classifyTile } from './tileclass.js?v=mx86y55h';
 
 // mask values: 0 = leave alone; what 1, 2, 3 mean depends on the set (tileset.json "maskClasses"):
 //   jungle set: 1 jungle, 2 dirt, 3 sky      base set: 1 floor (green), 2 dark floor
