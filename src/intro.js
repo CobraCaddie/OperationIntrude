@@ -1,15 +1,15 @@
 // The intro cutscene: it plays after a difficulty is picked, before the new game starts.
 // A plane flies in from the right; four paratroopers drop from it. All the timings below come from the
 // reference video (one "step" = 4 ticks = 1 pixel of plane movement) and can be changed here.
-import { loadImage } from './assets.js?v=mx86y55h';
-import { SIDE_PAD, GAME_W, GAME_H } from './config.js?v=mx86y55h';
-import { VERSION } from './versions.js?v=mx86y55h';
-import { EXTRA, treeBg } from './treeanim.js?v=mx86y55h';
-import { sunsetBg } from './sunset.js?v=mx86y55h';
-import { SW, updateWeather } from './snowweather.js?v=mx86y55h';
-import { drawSnowWind } from './snowwind.js?v=mx86y55h';
-import { drawIntroSnow } from './introsnow.js?v=mx86y55h';
-import { drawIntroFall, drawIntroRain, springIntroPic } from './introseason.js?v=mx86y55h';
+import { loadImage } from './assets.js?v=mx8b1p39';
+import { SIDE_PAD, GAME_W, GAME_H } from './config.js?v=mx8b1p39';
+import { VERSION } from './versions.js?v=mx8b1p39';
+import { EXTRA, treeBg } from './treeanim.js?v=mx8b1p39';
+import { sunsetBg } from './sunset.js?v=mx8b1p39';
+import { SW, updateWeather } from './snowweather.js?v=mx8b1p39';
+import { drawSnowWind } from './snowwind.js?v=mx8b1p39';
+import { drawIntroSnow } from './introsnow.js?v=mx8b1p39';
+import { drawIntroFall, drawIntroRain, springIntroPic } from './introseason.js?v=mx8b1p39';
 
 export const INTRO = {
   fadeIn: 30, // ticks of black screen before the scene (no sound)

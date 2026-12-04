@@ -1,7 +1,7 @@
 // Palette editor page (palettes.html): edit / create palettes per character.
-import { CHARACTERS, DIRS, FRAMES } from './config.js?v=mx86y55h';
-import { loadSprites } from './assets.js?v=mx86y55h';
-import { parseHex } from './palette.js?v=mx86y55h';
+import { CHARACTERS, DIRS, FRAMES } from './config.js?v=mx8b1p39';
+import { loadSprites } from './assets.js?v=mx8b1p39';
+import { parseHex } from './palette.js?v=mx8b1p39';
 
 const $ = (id) => document.getElementById(id);
 const PREVIEW_SCALE = 4;

@@ -11,9 +11,9 @@
 // the footage; they are estimated by the same line / parabola (the starts below come from there).
 // Everything you may want to change is in GRENADE below. Pictures: assets/sprites/effects/grenade.png (12x12, pink = see-through;
 // the old one is in assets/old/sprites/effects/).
-import { loadImage } from './assets.js?v=mx86y55h';
-import { carryMax } from './config.js?v=mx86y55h';
-import { explosiveBlast } from './explosives.js?v=mx86y55h';
+import { loadImage } from './assets.js?v=mx8b1p39';
+import { carryMax } from './config.js?v=mx8b1p39';
+import { explosiveBlast } from './explosives.js?v=mx8b1p39';
 
 export const GRENADE = {
   cooldown: 30, // ticks after the throw before you can throw (or do anything else with the weapon) again

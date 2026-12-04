@@ -8,7 +8,7 @@
 // room in GAS_LAYOUTS (room 43), otherwise the clouds are scattered over free floor (never on a solid tile), the same way
 // every time for a room (gasScatter).
 // ---------------------------------------------------------------------------
-import { cycleIndex, ticksOf, offsetOf } from './anims.js?v=mx86y55h';
+import { cycleIndex, ticksOf, offsetOf } from './anims.js?v=mx8b1p39';
 
 export const GAS_TICKS = 32;
 // layouts measured from footage: room id -> [[x, y, phase], ...]

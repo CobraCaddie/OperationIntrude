@@ -11,9 +11,9 @@
 //    bubbles; damage without the oxygen adds a small burst of bubbles and a bright ring).
 // Works on the finished picture (after WATER FIX) on the pixels WATER FIX counts as water, so it fits the old and new rooms, blue and grey.
 // WATER MOTION (OPTIONS -> GRAPHICS): NORMAL or CALM (everything about 55%).
-import { EXTRA } from './treeanim.js?v=mx86y55h';
-import { isWaterRoom, waterKindAt, waterKindOfCell } from './water.js?v=mx86y55h';
-import { PLAYER } from './config.js?v=mx86y55h';
+import { EXTRA } from './treeanim.js?v=mx8b1p39';
+import { isWaterRoom, waterKindAt, waterKindOfCell } from './water.js?v=mx8b1p39';
+import { PLAYER } from './config.js?v=mx8b1p39';
 export const RIP = { loopSteps: 180, shimmer: 0.07, lift: 5, calm: 0.55 }; // loopSteps: 12 s (one step = 4 ticks)
 const EDGE_AMP = 1.5; // how strong the light along the wall edge is
 const PAL = { // foam (l), mid (g), dark (k) per room art / water fix

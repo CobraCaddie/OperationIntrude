@@ -6,11 +6,11 @@
 //  - a PANEL (electric rooms: src/electric.js). The missile is the weapon that destroys panels: the explosion square (32x32) touching a panel does it.
 // The bang is heard: every guard still alive goes into his grace period. Pictures: assets/sprites/effects/missile_down|up|left|right.png
 // (8x16 or 16x8; blue was the see-through colour in the sheet). Everything you may want to change is in MISSILE below.
-import { loadImage } from './assets.js?v=mx86y55h';
-import { carryMax, PRISONER_HURT } from './config.js?v=mx86y55h';
-import { itemSprite } from './inventory.js?v=mx86y55h';
-import { MINE } from './mines.js?v=mx86y55h';
-import { panelBlast, panelHit } from './electric.js?v=mx86y55h';
+import { loadImage } from './assets.js?v=mx8b1p39';
+import { carryMax, PRISONER_HURT } from './config.js?v=mx8b1p39';
+import { itemSprite } from './inventory.js?v=mx8b1p39';
+import { MINE } from './mines.js?v=mx8b1p39';
+import { panelBlast, panelHit } from './electric.js?v=mx8b1p39';
 
 export const MISSILE = {
   speed: 2, // pixels a tick (measured from the footage: 2 pixels every tick)
@@ -33,6 +33,8 @@ const art = {};
 export async function loadMissileArt() {
   for (const d of Object.keys(DIRS)) art[d] = await loadImage(`assets/sprites/effects/missile_${d}.png`);
 }
+
+export const missileArt = (dir) => art[dir]; // (the Arena draws its steered missile with the same pictures)
 
 // the explosion pictures (also used for the partner's missile in co-op)
 export function spawnMissileBlast(world, x, y) {

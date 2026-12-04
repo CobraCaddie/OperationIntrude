@@ -9,24 +9,25 @@
 //   ar_take a pickup was taken           ar_door a door opened           ar_hit  a punch / bullet / mine landed on YOUR body (the victim decides)
 //   ar_kill who killed whom (the kill feed, and the killer's computer scores)      ar_leave  somebody quit
 // ---------------------------------------------------------------------------
-import { GAME_W, GAME_H, SIDE_PAD, KEYS, actionCode, PICKUP_TRACK, TICK_RATE } from './config.js?v=mx86y55h';
-import { ALL_ARENA_LEVELS as ARENA_LEVELS } from './arenalevels.js?v=mx86y55h';
-import { ArenaSim } from './arenasim.js?v=mx86y55h';
-import { Bot } from './arenabots.js?v=mx86y55h';
-import { Player } from './player.js?v=mx86y55h';
-import { loadImage, makePlaceholderBg } from './assets.js?v=mx86y55h';
-import { drawFont, drawFontCentered, fontWidth } from './fontsheet.js?v=mx86y55h';
-import { drawText } from './font.js?v=mx86y55h';
-import { itemSprite, menuSprite } from './inventory.js?v=mx86y55h';
-import { drawMines, drawBlasts } from './mines.js?v=mx86y55h';
-import { grenadeArt } from './grenade.js?v=mx86y55h';
-import { offsetOf } from './anims.js?v=mx86y55h';
-import { drawPistol } from './panels.js?v=mx86y55h';
-import { ARENA, weaponTypeLabel } from './arena.js?v=mx86y55h';
+import { GAME_W, GAME_H, SIDE_PAD, KEYS, actionCode, PICKUP_TRACK, TICK_RATE } from './config.js?v=mx8b1p39';
+import { ALL_ARENA_LEVELS as ARENA_LEVELS } from './arenalevels.js?v=mx8b1p39';
+import { ArenaSim } from './arenasim.js?v=mx8b1p39';
+import { Bot } from './arenabots.js?v=mx8b1p39';
+import { Player } from './player.js?v=mx8b1p39';
+import { loadImage, makePlaceholderBg } from './assets.js?v=mx8b1p39';
+import { drawFont, drawFontCentered, fontWidth } from './fontsheet.js?v=mx8b1p39';
+import { drawText } from './font.js?v=mx8b1p39';
+import { itemSprite, menuSprite } from './inventory.js?v=mx8b1p39';
+import { drawMines, drawBlasts } from './mines.js?v=mx8b1p39';
+import { missileArt } from './missile.js?v=mx8b1p39';
+import { grenadeArt } from './grenade.js?v=mx8b1p39';
+import { offsetOf } from './anims.js?v=mx8b1p39';
+import { drawPistol } from './panels.js?v=mx8b1p39';
+import { ARENA, weaponTypeLabel } from './arena.js?v=mx8b1p39';
 
 const DEATH_SOUND_SECONDS = 4; // the death sound is cut after this long
 export const WIN_TRACK = 11; // NSF track played when YOU win a match (not a practice round)
-const GOT = { pistol: 'A PISTOL', machinegun: 'A MACHINE GUN', grenade: 'A GRENADE LAUNCHER', rocket: 'A ROCKET LAUNCHER', mine: 'MINES', explosive: 'EXPLOSIVES', ammo: 'AMMO', armour: 'ARMOUR' };
+const GOT = { pistol: 'A PISTOL', machinegun: 'A MACHINE GUN', grenade: 'A GRENADE LAUNCHER', rocket: 'A MISSILE LAUNCHER', mine: 'MINES', explosive: 'EXPLOSIVES', ammo: 'AMMO', armour: 'ARMOUR' };
 const KILLED = { mine: 'MINED', explosive: 'BLEW UP', grenade: 'BLEW UP', rocket: 'BLEW UP', fists: 'PUNCHED' };
 
 export const ARENA_CHARACTERS = [{ id: 'main', label: 'MAIN' }]; // (more characters come later)
@@ -97,6 +98,7 @@ export class ArenaGame {
     switch (m.t) {
       case 'ar_ps': if (sim.f(m.pid)) { sim.setRemote(m.pid, m.s); this.hl.set(m.pid, m.s.hl || 0); } break;
       case 'ar_st': sim.applyStats(m.pid, m.s); break;
+      case 'ar_ms': sim.remoteMissile(m.pid, m.b); break;
       case 'ar_shot': sim.addRemoteShot(m.pid, m.b); if (m.b.room === this.viewRoom()) this.world.sfx('shoot'); break;
       case 'ar_mine': sim.addRemoteMine(m.m); break;
       case 'ar_gr': sim.addRemoteGrenade(m.pid, m.g); if (m.g.room === this.viewRoom()) this.world.sfx('explosivePlace'); break;
@@ -155,6 +157,7 @@ export class ArenaGame {
     switch (e.k) {
       case 'punch': if (sim.f(e.id).room === view) w.sfx('punch'); break;
       case 'shot': w.sfx('shoot'); this.send('ar_shot', { pid: e.id, b: e.b }); break;
+      case 'msteer': this.send('ar_ms', { pid: e.id, b: e.b }); break; // (my missile: where it is and which way it flies)
       case 'mine': if (e.m.owner === this.me) w.sfx('minePlace'); this.send('ar_mine', { m: e.m }); break;
       case 'grenade': if (e.g.room === view) w.sfx('explosivePlace'); this.send('ar_gr', { pid: e.id, g: e.g }); break;
       case 'xplace': if (e.e.room === view) w.sfx('explosivePlace'); this.send('ar_xp', { e: e.e }); break;
@@ -172,7 +175,7 @@ export class ArenaGame {
         if (e.victim === this.me) { w.sfx('death'); this.deathCut = Math.round(DEATH_SOUND_SECONDS * TICK_RATE); } // (only the first seconds of the death music)
         this.send('ar_kill', { killer: e.killer, victim: e.victim, w: e.w });
         break;
-      case 'empty': if (e.id === this.me) this.say(e.what === 'mine' ? 'NO MINES' : e.what === 'explosive' ? 'NO EXPLOSIVES' : e.what === 'grenade' ? 'NO GRENADES' : e.what === 'rocket' ? 'NO ROCKETS' : 'NO AMMO', 60); break;
+      case 'empty': if (e.id === this.me) this.say(e.what === 'mine' ? 'NO MINES' : e.what === 'explosive' ? 'NO EXPLOSIVES' : e.what === 'grenade' ? 'NO GRENADES' : e.what === 'rocket' ? 'NO MISSILES' : 'NO AMMO', 60); break;
       case 'minesFull': if (e.id === this.me) this.say(e.what === 'explosive' ? 'ONE EXPLOSIVE AT A TIME' : `${ARENA.mineLaidMax} MINES ALREADY DOWN`, 80); break;
       default: break;
     }
@@ -297,6 +300,8 @@ export class ArenaGame {
   drawRocket(ctx, b) {
     const x = Math.round(b.x), y = Math.round(b.y - (b.lift ?? 17));
     const horiz = Math.abs(b.vx) >= Math.abs(b.vy), sx = Math.sign(b.vx) || 1, sy = Math.sign(b.vy) || 1;
+    const img = missileArt(horiz ? (sx > 0 ? 'right' : 'left') : (sy > 0 ? 'down' : 'up')); // the main game's missile pictures
+    if (img) { ctx.drawImage(img, Math.round(b.x - img.width / 2), Math.round(b.y - (b.lift ?? 17) - img.height / 2)); return; }
     ctx.fillStyle = '#c8ccd8';
     if (horiz) { ctx.fillRect(x - 3, y - 1, 6, 2); ctx.fillStyle = '#ff5a3a'; ctx.fillRect(x + 3 * sx - (sx > 0 ? 0 : 1), y - 1, 1, 2); ctx.fillStyle = '#ffd23f'; ctx.fillRect(x - 4 * sx - (sx > 0 ? 1 : 0), y - 1 + ((this.t >> 1) & 1), 2, 1); }
     else { ctx.fillRect(x - 1, y - 3, 2, 6); ctx.fillStyle = '#ff5a3a'; ctx.fillRect(x - 1, y + 3 * sy - (sy > 0 ? 0 : 1), 2, 1); ctx.fillStyle = '#ffd23f'; ctx.fillRect(x - 1 + ((this.t >> 1) & 1), y - 4 * sy - (sy > 0 ? 1 : 0), 1, 2); }
@@ -365,7 +370,7 @@ export class ArenaGame {
     drawFont(ctx, 'LIVE', x, 38, GREY);
     for (let i = 0; i < ARENA.lives; i++) { ctx.fillStyle = i < s.lives ? COLORS[(this.me - 1) % 4] : '#333'; ctx.fillRect(x + i * 11, 48, 9, 9); }
     // what you carry: only the weapons you have show a number (red when it is empty)
-    const rows = [['AMMO', s.ammo, s.weapons.includes('pistol') || s.weapons.includes('machinegun')], ['MINE', s.mines, s.weapons.includes('mine')], ['GREN', s.gren, s.weapons.includes('grenade')], ['ROCK', s.rock, s.weapons.includes('rocket')], ['BOMB', s.expl, s.weapons.includes('explosive')]];
+    const rows = [['AMMO', s.ammo, s.weapons.includes('pistol') || s.weapons.includes('machinegun')], ['MINE', s.mines, s.weapons.includes('mine')], ['GREN', s.gren, s.weapons.includes('grenade')], ['MISL', s.rock, s.weapons.includes('rocket')], ['BOMB', s.expl, s.weapons.includes('explosive')]];
     rows.forEach(([label, n, has], i) => {
       const y = 58 + i * 16;
       drawFont(ctx, label, x, y, has ? GREY : '#4a5160');

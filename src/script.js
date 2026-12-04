@@ -1,5 +1,5 @@
-import { sharedLines } from './sharedtext.js?v=mx86y55h';
-import { parseRoomId } from './util.js?v=mx86y55h';
+import { sharedLines } from './sharedtext.js?v=mx8b1p39';
+import { parseRoomId } from './util.js?v=mx8b1p39';
 // ---------------------------------------------------------------------------
 // Guard scripts: a looping list of simple commands, written as plain text in the
 // guard editor (one command per line).

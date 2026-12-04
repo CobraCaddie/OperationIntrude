@@ -10,9 +10,9 @@
 //   * human-like: a reaction delay when somebody comes into view, aim that is sometimes a little off, short stops to "think", the odd
 //     sidestep, bursts instead of non-stop fire, and a mine now and then in a doorway - but it does not stand still and die.
 // ---------------------------------------------------------------------------
-import { ARENA } from './arena.js?v=mx86y55h';
-import { GRENADE_ARENA, MG, ROCKET } from './arenafighter.js?v=mx86y55h';
-import { SHOT } from './arenafighter.js?v=mx86y55h';
+import { ARENA } from './arena.js?v=mx8b1p39';
+import { GRENADE_ARENA, MG, ROCKET } from './arenafighter.js?v=mx8b1p39';
+import { SHOT } from './arenafighter.js?v=mx8b1p39';
 
 export const BOT = {
   replanTicks: 45, // how often the way is worked out again
@@ -57,13 +57,14 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 //   err        rocket aim error (px, picked again after each shot): the blast reaches about 16 px, so a bigger error means a miss
 //   gerr       the same for grenades;  gskill  how closely it wants the landing spot on him (1 = tight)
 //   aggro      how much it prefers hunting to collecting things;  trap  how often it lays a mine / explosive when it walks through a door
+//   lag        how many ticks behind it sees him (a person reacts to where he WAS, so it never moves in step with him);  dodge  how often it strafes when he is lined up with it;  steer  ticks between its looks at the missile it steers
 //   sidestep   how often it dodges sideways;  burst / pause  how long its bursts and pauses are;  think  how often it stops to think
 //   grenadeLove how often it picks the grenade launcher when it has one and somebody is the right distance away
 export const STYLES = [
-  { name: 'all-rounder', tol: 1, lead: 0.55, react: [14, 34], err: [3, 12], gerr: [4, 14], gskill: 0.7, aggro: 0, trap: 0.25, sidestep: 0.012, burst: 1, pause: 1, think: 1, grenadeLove: 0.35 },
-  { name: 'sharpshooter', tol: 0.55, lead: 0.95, react: [20, 46], err: [0, 6], gerr: [0, 7], gskill: 1, aggro: -12, trap: 0.15, sidestep: 0.006, burst: 1.3, pause: 1.3, think: 0.8, grenadeLove: 0.5 },
-  { name: 'rusher', tol: 1.5, lead: 0.25, react: [7, 20], err: [6, 22], gerr: [8, 24], gskill: 0.35, aggro: 28, trap: 0.1, sidestep: 0.022, burst: 0.8, pause: 0.6, think: 0.5, grenadeLove: 0.2 },
-  { name: 'trapper', tol: 1.1, lead: 0.5, react: [16, 38], err: [2, 14], gerr: [3, 12], gskill: 0.8, aggro: -6, trap: 0.7, sidestep: 0.01, burst: 1, pause: 1.1, think: 1.5, grenadeLove: 0.6 },
+  { name: 'all-rounder', tol: 1, lead: 0.55, react: [14, 34], err: [3, 12], gerr: [4, 14], gskill: 0.7, aggro: 0, trap: 0.25, sidestep: 0.012, lag: 12, dodge: 0.02, steer: [8, 16], burst: 1, pause: 1, think: 1, grenadeLove: 0.35 },
+  { name: 'sharpshooter', tol: 0.55, lead: 0.95, react: [20, 46], err: [0, 6], gerr: [0, 7], gskill: 1, aggro: -12, trap: 0.15, sidestep: 0.006, lag: 15, dodge: 0.012, steer: [6, 12], burst: 1.3, pause: 1.3, think: 0.8, grenadeLove: 0.5 },
+  { name: 'rusher', tol: 1.5, lead: 0.25, react: [7, 20], err: [6, 22], gerr: [8, 24], gskill: 0.35, aggro: 28, trap: 0.1, sidestep: 0.022, lag: 8, dodge: 0.035, steer: [10, 22], burst: 0.8, pause: 0.6, think: 0.5, grenadeLove: 0.2 },
+  { name: 'trapper', tol: 1.1, lead: 0.5, react: [16, 38], err: [2, 14], gerr: [3, 12], gskill: 0.8, aggro: -6, trap: 0.7, sidestep: 0.01, lag: 14, dodge: 0.025, steer: [8, 18], burst: 1, pause: 1.1, think: 1.5, grenadeLove: 0.6 },
 ];
 const jitter = (rnd, v, k = 0.18) => v * (1 + (rnd() * 2 - 1) * k);
 
@@ -76,11 +77,12 @@ export class Bot {
     this.rnd = makeRng(seed);
     const base = STYLES[(id + 1) % STYLES.length]; // (bots 2, 3 and 4 get three different ones)
     this.style = base.name;
-    this.T = { ...base, tol: jitter(this.rnd, base.tol), lead: clamp(jitter(this.rnd, base.lead), 0, 1), gskill: clamp(jitter(this.rnd, base.gskill), 0.2, 1), react: base.react.map((v) => Math.round(jitter(this.rnd, v))), sidestep: jitter(this.rnd, base.sidestep), trap: clamp(jitter(this.rnd, base.trap), 0, 1) };
+    this.T = { ...base, tol: jitter(this.rnd, base.tol), lead: clamp(jitter(this.rnd, base.lead), 0, 1), gskill: clamp(jitter(this.rnd, base.gskill), 0.2, 1), react: base.react.map((v) => Math.round(jitter(this.rnd, v))), sidestep: jitter(this.rnd, base.sidestep), lag: Math.round(jitter(this.rnd, base.lag, 0.25)), dodge: jitter(this.rnd, base.dodge, 0.3), trap: clamp(jitter(this.rnd, base.trap), 0, 1) };
     this.gun = null; this.gunAt = -999; // the weapon it has picked (kept for a moment: it does not flick between them)
     this.vels = new Map(); // enemy id -> { x, y, vx, vy }: how he is moving (so it can lead him)
     this.aimOff = [0, 0]; // this shot's aiming mistake (rockets)
-    this.gErr = null; this.gDir = null; this.gDirAt = 0;
+    this.hist = new Map(); // enemy id -> his last positions (so it sees him a moment late)
+    this.gErr = null; this.gPlan = null; this.dodgeT = 0; this.dodgeDir = 'up'; this.mState = null; this.mErr = [0, 0];
     this.path = null; // [{ room, cx, cy, warp }]
     this.pi = 0;
     this.goal = null; // { kind, node?, item?, enemy? }
@@ -115,6 +117,8 @@ export class Bot {
     this.tickNow = now;
     const press = { dir: null, punch: false, shoot: false, equip: false };
     if (!s.alive || s.out) return press;
+    const mis = sim.activeMissile(id);
+    if (mis) return this.steerMissile(sim, f, mis, press, now); // a missile in the air: it stands still and steers it
     const lvl = sim.level;
     // got hurt: remember who is around
     const total = s.hp + s.armour;
@@ -155,7 +159,7 @@ export class Bot {
     for (const k of [...this.seenAt.keys()]) if (!here.some((e) => e.id === k)) this.seenAt.delete(k);
     for (const e of here) if (!this.seenAt.has(e.id)) this.seenAt.set(e.id, now);
 
-    for (const e of here) this.watch(e, now);
+    for (const e of here) { this.watch(e, now); this.watch2(e, now); }
     if (now - this.tolAt > 40) { this.tol = between(this.rnd, BOT.aimTolerance) * this.T.tol * (this.rnd() < 0.12 ? 1.8 : 1); this.tolAt = now; } // (now and then a sloppy spell)
 
     if (here.length) {
@@ -171,7 +175,16 @@ export class Bot {
   }
 
   // ---- fighting -----------------------------------------------------------------------------------------------
-  fight(sim, f, s, e, press, now) {
+  fight(sim, f, s, e0, press, now) {
+    const e = this.delayed(e0, now); // (it reacts to where he was a moment ago)
+    // lined up with him at a distance: now and then a quick strafe out of the line (a person does not stand in it), and a little pause while it moves
+    if (this.dodgeT > 0) { this.dodgeT--; press.dir = this.dodgeDir; return this.avoidWalls(sim, f, press); }
+    if (Math.hypot(e0.x - f.x, e0.y - f.y) > 40 && (Math.abs(e0.x - f.x) < 12 || Math.abs(e0.y - f.y) < 12) && this.rnd() < this.T.dodge) {
+      const vert = Math.abs(e0.x - f.x) < 12;
+      const a = vert ? 'left' : 'up', b = vert ? 'right' : 'down';
+      this.dodgeDir = this.stepBlocked(sim, f, a) ? b : this.stepBlocked(sim, f, b) ? a : this.rnd() < 0.5 ? a : b;
+      this.dodgeT = Math.round(8 + this.rnd() * 16);
+    }
     const dx = e.x - f.x, dy = e.y - f.y;
     const dist = Math.hypot(dx, dy);
     const seenFor = now - (this.seenAt.get(e.id) ?? now);
@@ -182,6 +195,7 @@ export class Bot {
     if (!react) { this.turnToward(f, press, sim, e); return press; } // it has just seen him: a moment of surprise
     this.reactFor = 0;
     if (armed && gun === 'grenade' && dist < 130) return this.fightGrenade(sim, f, e, press, now);
+    if (armed && gun === 'rocket' && dist < 230) return this.fightMissile(sim, f, e, press, now);
     if (armed && dist < BOT.gunRange) {
       // it aims at where he WILL be (as far as its style leads him), and a rocket with a mistake of a few pixels: not every shot is a hit
       const sp = BULLET_SPEED[gun] || 2;
@@ -256,39 +270,96 @@ export class Bot {
     if (v && v.t === now - 1 && v.room === e.room) { v.vx = v.vx * 0.7 + (e.x - v.x) * 0.3; v.vy = v.vy * 0.7 + (e.y - v.y) * 0.3; v.x = e.x; v.y = e.y; v.t = now; }
     else this.vels.set(e.id, { x: e.x, y: e.y, vx: 0, vy: 0, t: now, room: e.room });
   }
+  watch2(e, now) { // (its last positions, a second's worth)
+    let h = this.hist.get(e.id);
+    if (!h) this.hist.set(e.id, h = []);
+    h.push({ t: now, x: e.x, y: e.y, room: e.room });
+    if (h.length > 60) h.shift();
+  }
+  // the enemy as it saw him `lag` ticks ago: a person reacts to where he WAS
+  delayed(e, now) {
+    const h = this.hist.get(e.id);
+    if (!h || !h.length) return e;
+    const want = now - this.T.lag;
+    let k = null;
+    for (let i = h.length - 1; i >= 0; i--) if (h[i].t <= want) { k = h[i]; break; }
+    if (!k) k = h[0];
+    return k.room === e.room ? { ...e, x: k.x, y: k.y } : e;
+  }
   vel(e) { const v = this.vels.get(e.id); return v ? [v.vx, v.vy] : [0, 0]; }
 
   // THROWING A GRENADE: it lands a fixed distance in front of the thrower (by the way he faces), so the bot works out where HIS grenade would land
-  // facing each way and walks until one of those spots is where the enemy will be when it comes down (about a second later; as far as its style leads him).
-  // Its aim has a small mistake of its own, so it does not always land on him.
+  // facing each way and picks the spot to stand on so that it lands where the enemy will be about a second later (as far as its style leads him).
+  // It makes that plan every half second or so (not every tick): it walks to its spot while he walks somewhere else, throws from there, and the grenade
+  // lands where he WAS going - so it does not follow his every step, and not every grenade lands on him. In between it strafes, like a person.
   fightGrenade(sim, f, e, press, now) {
     const room = sim.level.room(f.room);
-    const [vx, vy] = this.vel(e);
-    if (!this.gErr) { const g = between(this.rnd, this.T.gerr); this.gErr = [(this.rnd() < 0.5 ? -1 : 1) * g * this.rnd(), (this.rnd() < 0.5 ? -1 : 1) * g * this.rnd()]; }
-    const tx = e.x + vx * GRENADE_FLIGHT * this.T.lead + this.gErr[0], ty = e.y + vy * GRENADE_FLIGHT * this.T.lead + this.gErr[1];
-    let best = null;
-    for (const dir of ['right', 'left', 'up', 'down']) {
-      const [ox, oy] = GRENADE_ARENA.target[dir];
-      const lx = clamp(f.x + ox, 0, room.w), ly = clamp(f.y + oy, 0, room.h);
-      const d = Math.hypot(tx - lx, ty - ly);
-      if (!best || d < best.d - (dir === this.gDir ? 0 : 0)) best = { dir, d, lx, ly };
+    if (this.dodgeT > 0) { this.dodgeT--; press.dir = this.dodgeDir; return this.avoidWalls(sim, f, press); }
+    if (!this.gPlan || now >= this.gPlan.until) {
+      const [vx, vy] = this.vel(e);
+      const g = between(this.rnd, this.T.gerr) * 1.6;
+      const tx = clamp(e.x + vx * GRENADE_FLIGHT * this.T.lead + (this.rnd() < 0.5 ? -1 : 1) * g * this.rnd(), 0, room.w);
+      const ty = clamp(e.y + vy * GRENADE_FLIGHT * this.T.lead + (this.rnd() < 0.5 ? -1 : 1) * g * this.rnd(), 0, room.h);
+      let best = null;
+      for (const dir of ['right', 'left', 'up', 'down']) { // the spot to stand on for each way of facing: the one that is nearest to where it is now
+        const [ox, oy] = GRENADE_ARENA.target[dir];
+        const sx = clamp(tx - ox, 8, room.w - 8), sy = clamp(ty - oy, 24, room.h - 4);
+        const walk = Math.hypot(sx - f.x, sy - f.y) + this.rnd() * 20;
+        const miss = Math.hypot(f.x + 0 - f.x, 0) + Math.hypot(sx + ox - tx, sy + oy - ty); // (how far the landing spot is off, when the spot is clamped by a wall)
+        if (!best || walk + miss * 3 < best.cost) best = { dir, sx, sy, cost: walk + miss * 3 };
+      }
+      this.gPlan = { dir: best.dir, x: best.sx, y: best.sy, until: now + Math.round(30 + this.rnd() * 40) };
     }
-    if (this.gDir && now - this.gDirAt < 25) { // (it keeps the way it has picked for a moment: no flipping between two as it walks)
-      const [ox, oy] = GRENADE_ARENA.target[this.gDir];
-      const lx = clamp(f.x + ox, 0, room.w), ly = clamp(f.y + oy, 0, room.h);
-      const d = Math.hypot(tx - lx, ty - ly);
-      if (d <= best.d + 14) best = { dir: this.gDir, d, lx, ly };
-    }
-    if (best.dir !== this.gDir) { this.gDir = best.dir; this.gDirAt = now; }
-    const reach = 6 + 8 * this.T.gskill; // how close the landing spot has to be to him before it throws
-    if (best.d <= reach) {
-      if (f.facing !== best.dir) { press.dir = best.dir; return press; } // turn (a human's turn steps a pixel too)
-      if (now >= this.pauseUntil && f.shotCd === 0) { press.shoot = true; this.pauseUntil = now + between(this.rnd, [50, 100]); this.gErr = null; }
+    const p = this.gPlan;
+    const ddx = p.x - f.x, ddy = p.y - f.y;
+    if (Math.abs(ddx) <= 3 && Math.abs(ddy) <= 3) { // at its spot: turn, and throw (whenever the launcher is ready: it does not wait for him to be exactly there)
+      if (f.facing !== p.dir) { press.dir = p.dir; return press; }
+      if (now >= this.pauseUntil && f.shotCd === 0) { press.shoot = true; this.pauseUntil = now + between(this.rnd, [50, 100]); this.gPlan = null; if (this.rnd() < 0.5) { this.dodgeDir = this.rnd() < 0.5 ? 'left' : 'right'; this.dodgeT = Math.round(6 + this.rnd() * 14); } }
       return press;
     }
-    const mx = tx - best.lx, my = ty - best.ly; // walk so that the landing spot moves onto him
-    press.dir = Math.abs(mx) >= Math.abs(my) ? (mx > 0 ? 'right' : 'left') : (my > 0 ? 'down' : 'up');
+    press.dir = Math.abs(ddx) >= Math.abs(ddy) ? (ddx > 0 ? 'right' : 'left') : (ddy > 0 ? 'down' : 'up');
+    if (Math.abs(ddx) <= 3) press.dir = ddy > 0 ? 'down' : 'up';
+    else if (Math.abs(ddy) <= 3) press.dir = ddx > 0 ? 'right' : 'left';
     return this.avoidWalls(sim, f, press);
+  }
+
+  // THE MISSILE (the arena's rocket launcher is the main game's remote-controlled one): face him along the long way and fire; then,
+  // while it flies, steerMissile() flies it at him.
+  fightMissile(sim, f, e, press, now) {
+    if (!this.lineClear(sim, f, e)) return this.viaMap(now);
+    const dx = e.x - f.x, dy = e.y - f.y;
+    const dir = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+    if (f.facing !== dir) { press.dir = dir; return press; }
+    if (now >= this.pauseUntil && f.shotCd === 0) {
+      press.shoot = true;
+      this.pauseUntil = now + between(this.rnd, [30, 70]);
+      const g = between(this.rnd, this.T.err); // (its mistake with this one: it flies it at a spot a little beside him)
+      this.mErr = [(this.rnd() < 0.5 ? -1 : 1) * g * this.rnd(), (this.rnd() < 0.5 ? -1 : 1) * g * this.rnd()];
+      this.mState = null;
+    }
+    return press;
+  }
+  // steering: every few ticks it looks (at where he was a moment ago) and picks the way: first it fixes the smaller offset, then it flies along the other.
+  // Between looks it keeps its way, so it overshoots and corrects like a person does.
+  steerMissile(sim, f, m, press, now) {
+    const st = this.mState || (this.mState = { next: now + Math.round(4 + this.rnd() * 6) });
+    if (now < st.next) return press;
+    st.next = now + Math.round(between(this.rnd, this.T.steer));
+    const foes = sim.ids.filter((o) => o !== this.id && sim.st(o).alive && !sim.st(o).out).map((o) => sim.f(o)).filter((e) => e.room === m.room && !e.tr);
+    if (!foes.length) return press;
+    const e0 = foes.reduce((a, b) => (Math.hypot(a.x - m.x, a.y - m.y) <= Math.hypot(b.x - m.x, b.y - m.y) ? a : b));
+    const e = this.delayed(e0, now);
+    const [vx, vy] = this.vel(e0);
+    const t = Math.hypot(e.x - m.x, e.y - m.y) / 2;
+    const tx = e.x + vx * t * this.T.lead * 0.6 + this.mErr[0], ty = e.y - 7 + vy * t * this.T.lead * 0.6 + this.mErr[1]; // (the body's middle)
+    const dx = tx - m.x, dy = ty - m.y;
+    const tol = 3 + 5 * this.T.tol * 0.7;
+    let dir;
+    if (Math.abs(dy) > tol && (Math.abs(dy) < Math.abs(dx) || Math.abs(dx) <= tol)) dir = dy > 0 ? 'down' : 'up'; // (fix the smaller offset first)
+    else if (Math.abs(dx) > tol && (Math.abs(dx) < Math.abs(dy) || Math.abs(dy) <= tol)) dir = dx > 0 ? 'right' : 'left';
+    else dir = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+    press.dir = dir;
+    return press;
   }
 
   // chase by the path map for a moment (fight() hands over to travel(); plan() then picks the hunt goal)

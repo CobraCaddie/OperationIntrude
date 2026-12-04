@@ -8,10 +8,10 @@
 //
 //   events:  punch | shot | mine | blast | grenade | xplace | bx | door | take | back | hurt | kill | respawn | pickup(sfx) | hit (aimed at a body that is not mine)
 // ---------------------------------------------------------------------------
-import { ArenaMatch, ArenaPickups, ARENA, pickRespawn, startSpawns, weaponPlan } from './arena.js?v=mx86y55h';
-import { Fighter, stepBullet } from './arenafighter.js?v=mx86y55h';
-import { ArenaLevel, Nav } from './arenanav.js?v=mx86y55h';
-import { rectsOverlap } from './util.js?v=mx86y55h';
+import { ArenaMatch, ArenaPickups, ARENA, pickRespawn, startSpawns, weaponPlan } from './arena.js?v=mx8b1p39';
+import { Fighter, stepBullet, ROCKET } from './arenafighter.js?v=mx8b1p39';
+import { ArenaLevel, Nav } from './arenanav.js?v=mx8b1p39';
+import { rectsOverlap } from './util.js?v=mx8b1p39';
 
 export const TRANSITION_TICKS = 0; // ARENA: room changes are instant for every person and bot (no black screen). Set a number of ticks here to bring the black screen back (the main game uses 30)
 export const DEATH_START = 130; // a dead body starts at the fall pictures (the turning round is skipped: the respawn comes after 150 ticks)
@@ -90,7 +90,15 @@ export class ArenaSim {
       }
       f.tr = this.trans.get(id) > 0;
       if (f.tr) { this.trans.set(id, this.trans.get(id) - 1); continue; } // black screen: nothing moves, nobody can hurt you
-      const input = this.bots[id] ? this.bots[id].think(this) : inputs.get(id) || {};
+      let input = this.bots[id] ? this.bots[id].think(this) : inputs.get(id) || {};
+      const mis = this.activeMissile(id); // a missile in the air: you stand still and steer it with the arrows (it flies one way at a time; with no arrow it keeps its way)
+      if (mis) {
+        if (input.dir === 'up' || input.dir === 'down' || input.dir === 'left' || input.dir === 'right') {
+          const [mx, my] = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[input.dir];
+          if (mis.vx !== mx * ROCKET.speed || mis.vy !== my * ROCKET.speed) { mis.vx = mx * ROCKET.speed; mis.vy = my * ROCKET.speed; mis.sent = 0; }
+        }
+        input = {};
+      }
       const have = {};
       for (const w of s.weapons) have[w] = true;
       const ev = f.step(f.room ? this.level.room(f.room).collision : null, input, have, { ammo: s.ammo, mines: s.mines, gren: s.gren, rock: s.rock, expl: s.expl });
@@ -104,6 +112,7 @@ export class ArenaSim {
     }
     this.updateBullets();
     this.updateBlasters();
+    for (const b of this.bullets) if (b.w === 'rocket' && !b.visual && b.life > 0 && !b.went && (b.sent = (b.sent || 0) + 1) % 2 === 1) this.emit({ k: 'msteer', id: b.owner, b: { room: b.room, x: Math.round(b.x * 10) / 10, y: Math.round(b.y * 10) / 10, vx: b.vx, vy: b.vy, lift: b.lift, w: 'rocket' } }); // (the others draw it where it is)
     return this.take();
   }
 
@@ -154,7 +163,14 @@ export class ArenaSim {
     this.bullets.push(shot);
     this.emit({ k: 'shot', id, b: { room: shot.room, x: shot.x, y: shot.y, vx: shot.vx, vy: shot.vy, lift: shot.lift, w: shot.w } });
   }
-  addRemoteShot(id, b) { this.bullets.push({ ...b, owner: id, life: 120, visual: true }); }
+  addRemoteShot(id, b) { this.bullets.push({ ...b, owner: id, life: b.w === 'rocket' ? 8 : 120, visual: true }); }
+  // somebody else's missile: where it is now (it is only drawn: his computer decides what it hits)
+  remoteMissile(id, b) {
+    const m = this.bullets.find((x) => x.visual && x.w === 'rocket' && x.owner === id);
+    if (m) Object.assign(m, b, { life: 8 }); else this.addRemoteShot(id, b);
+  }
+  // the missile this body is steering (or null)
+  activeMissile(id) { return this.bullets.find((b) => b.w === 'rocket' && !b.visual && b.owner === id && b.life > 0 && !b.went) || null; }
 
   // ---- grenades, explosives and blasts -----------------------------------------------------------------------
   throwGrenade(id, g) {
@@ -257,8 +273,11 @@ export class ArenaSim {
     for (const b of this.bullets) {
       const room = this.level.room(b.room);
       if (!room) { b.life = 0; continue; }
+      if (b.w === 'rocket' && !b.visual && !this.st(b.owner).alive) { b.life = 0; b.went = true; continue; } // (its owner went down: it is gone)
+      b.age = (b.age || 0) + 1;
       stepBullet(b, room.w, room.h, (box) => {
-        if (b.visual) return false; // somebody else's bullet: his computer works out what it hits
+        if (b.visual) return false;
+        if (b.w === 'rocket' && b.age > 4 && room.collision.blocked(b.x - 2, b.y - 3, b.x + 2, b.y)) { b.boom = true; return true; } // (a missile blows up on a wall; bullets fly through) // somebody else's bullet: his computer works out what it hits
         for (const vid of this.ids) {
           if (vid === b.owner) continue;
           const v = this.f(vid);

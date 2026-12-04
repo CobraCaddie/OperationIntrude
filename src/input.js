@@ -1,4 +1,4 @@
-import { KEYS, PAD, ACTIONS, actionCode } from './config.js?v=mx86y55h';
+import { KEYS, PAD, ACTIONS, actionCode } from './config.js?v=mx8b1p39';
 
 // the controllers; a page where the browser forbids the gamepad feature (inside a frame whose permissions policy says no) just has none
 function getPads() {

@@ -1,21 +1,21 @@
 // OPTIONS > GAMEPLAY: the animated PREVIEW window beside the list.
 // Everything here is only drawn: no game state is touched (nothing is collected, rescued, saved or shot). The pictures
 // come from rooms we already have, drawn on their own; the people in them are separate Player objects.
-import { Player } from './player.js?v=mx86y55h';
-import { itemSprite, menuSprite, PICKUPS, prisonerImage, PRISONER_FRAME_TICKS, RANK_POINTS_PER_RANK } from './inventory.js?v=mx86y55h';
-import { offsetOf } from './anims.js?v=mx86y55h';
-import { hudNew, hudPanel, HUD_BTN } from './hudstyle.js?v=mx86y55h';
-import { drawFont, drawFontCentered, fontWidth } from './fontsheet.js?v=mx86y55h';
-import { drawTextCentered } from './font.js?v=mx86y55h';
-import { fmtClock } from './scores.js?v=mx86y55h';
-import { trapFloor, trapBricks } from './trapart.js?v=mx86y55h';
-import { RULES } from './config.js?v=mx86y55h';
-import { drawTextBox } from './textbox.js?v=mx86y55h';
-import { TEXT, ROOM_TRANSITION_TICKS } from './config.js?v=mx86y55h';
-import { rectsOverlap } from './util.js?v=mx86y55h';
-import { parseScript } from './script.js?v=mx86y55h';
-import { sharedLines } from './sharedtext.js?v=mx86y55h';
-import { scriptLines } from './versions.js?v=mx86y55h';
+import { Player } from './player.js?v=mx8b1p39';
+import { itemSprite, menuSprite, PICKUPS, prisonerImage, PRISONER_FRAME_TICKS, RANK_POINTS_PER_RANK } from './inventory.js?v=mx8b1p39';
+import { offsetOf } from './anims.js?v=mx8b1p39';
+import { hudNew, hudPanel, HUD_BTN } from './hudstyle.js?v=mx8b1p39';
+import { drawFont, drawFontCentered, fontWidth } from './fontsheet.js?v=mx8b1p39';
+import { drawTextCentered } from './font.js?v=mx8b1p39';
+import { fmtClock } from './scores.js?v=mx8b1p39';
+import { trapFloor, trapBricks } from './trapart.js?v=mx8b1p39';
+import { RULES } from './config.js?v=mx8b1p39';
+import { drawTextBox } from './textbox.js?v=mx8b1p39';
+import { TEXT, ROOM_TRANSITION_TICKS } from './config.js?v=mx8b1p39';
+import { rectsOverlap } from './util.js?v=mx8b1p39';
+import { parseScript } from './script.js?v=mx8b1p39';
+import { sharedLines } from './sharedtext.js?v=mx8b1p39';
+import { scriptLines } from './versions.js?v=mx8b1p39';
 
 const BAR = { info: '#233a6e', ok: '#1b7a30', error: '#a32020' };
 const ROOM_IDS = [2, 7, 10, 14, 't3', 't6', 'i3'];

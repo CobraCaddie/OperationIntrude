@@ -13,7 +13,7 @@
 // A KSS file has no loop points, so loops use the same snapshot trick as the NSF player: at the loop START the
 // whole player is saved, at the loop END it is put back.
 // ---------------------------------------------------------------------------
-import { Z80 } from './z80.js?v=mx86y55h';
+import { Z80 } from './z80.js?v=mx8b1p39';
 
 const TICK_HZ = 1789772.5 / 16; // internal mixing rate: one tick = 16 PSG clocks (= 32 MSX clocks)
 const OPLL_HZ = 3579545 / 72;

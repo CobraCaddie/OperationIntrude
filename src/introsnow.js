@@ -1,7 +1,7 @@
 // The snowfall of the INTRO with MAP SKIN snow. The intro is a picture from far above, so the game's big 2x2 flakes would look wrong: this is a finer, more generic snowfall of 1 pixel dots
 // that move in fixed, repeating patterns. Four looks to choose from (INTRO_SNOW.style): 'fine', 'flurry', 'wind', 'layers'; 'off' = no snowfall.
-import { brightMap } from './snow.js?v=mx86y55h';
-import { SW } from './snowweather.js?v=mx86y55h';
+import { brightMap } from './snow.js?v=mx8b1p39';
+import { SW } from './snowweather.js?v=mx8b1p39';
 
 export const INTRO_SNOW = { style: 'layers' }; // chosen: LAYERS
 const WHITE = '#fcfcfc', BLUE = '#8ab4ec';

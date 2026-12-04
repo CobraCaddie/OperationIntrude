@@ -4,15 +4,15 @@
 //   fighter.step(col, input) -> events   (input: { dir, punch, shoot, equip } - what was pressed THIS tick)
 // A fighter is the logical body; src/arenagame.js copies it onto a Player to draw it.
 // ---------------------------------------------------------------------------
-import { PLAYER, GUN_TIP, BULLET_LIFT, HURT } from './config.js?v=mx86y55h';
-import { DIR_VEC } from './util.js?v=mx86y55h';
-import { WEAPON_IDS } from './arena.js?v=mx86y55h';
+import { PLAYER, GUN_TIP, BULLET_LIFT, HURT } from './config.js?v=mx8b1p39';
+import { DIR_VEC } from './util.js?v=mx8b1p39';
+import { WEAPON_IDS } from './arena.js?v=mx8b1p39';
 
 export const PUNCH = { lag: 3, ticks: 17, active: 2, endWalk: 1, reach: PLAYER.punch.reach, size: PLAYER.punch.size, cooldown: PLAYER.punch.cooldown };
 export const SHOT = { cooldown: PLAYER.shot.cooldown, speed: PLAYER.shot.speed, life: 120 };
 export const MINE_COOLDOWN = 18;
 export const MG = { cooldown: PLAYER.machineGun.cooldown, sweep: PLAYER.machineGun.sweep, shots: PLAYER.machineGun.shots }; // the main game's machine gun: one shot every 8 ticks, sweeping through 5 angles
-export const ROCKET = { cooldown: 40, speed: 2.5 }; // the rocket: slower than a bullet, goes off where it lands / hits
+export const ROCKET = { cooldown: 40, speed: 2, life: 900 }; // the MISSILE (the arena's rocket launcher): the main game's remote-controlled one: 2 px a tick, steered with the arrows, goes off on a body, a wall or the room's edge
 export const GRENADE_ARENA = { cooldown: 30, target: { right: [71, -11], left: [-71, -11], up: [0, -70], down: [0, 66] }, start: { right: [8.5, -19], left: [-8.5, -19], up: [0, -13], down: [0, -13] }, flight: { right: 61, left: 61, up: 65, down: 65 }, arch: { right: 27.5, left: 27.5, up: 31.5, down: 31.5 } }; // (the main game's grenade launcher: src/grenade.js)
 export const EXPLOSIVE_AT = { down: [-1, -3], up: [-1, -19], left: [-8, -18], right: [8, -18] }; // (where the explosive lands from the feet: src/explosives.js)
 export const EXPLOSIVE_COOLDOWN = 18;
@@ -158,7 +158,7 @@ export class Fighter {
       room: this.room, owner: this.id, w,
       x: this.x - 8 + tx + 0.5, y: this.y - 32 + ty + 0.5 + BULLET_LIFT,
       vx: vx * speed, vy: vy * speed,
-      lift: BULLET_LIFT - PLAYER.drawOffsetY, life: SHOT.life,
+      lift: BULLET_LIFT - PLAYER.drawOffsetY, life: kind === 'rocket' ? ROCKET.life : SHOT.life,
     };
   }
 }

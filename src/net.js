@@ -18,8 +18,8 @@
 //    full state ('syncreq').
 //  * Music is NOT synced (it is local only).
 // ---------------------------------------------------------------------------
-import { PROTOCOL } from './config.js?v=mx86y55h';
-import { roomSnapshot, applyRoomSnapshot, snapshotHash } from './netstate.js?v=mx86y55h';
+import { PROTOCOL } from './config.js?v=mx8b1p39';
+import { roomSnapshot, applyRoomSnapshot, snapshotHash } from './netstate.js?v=mx8b1p39';
 
 const PING_EVERY = 1000;
 const STALL_AFTER = 5000;

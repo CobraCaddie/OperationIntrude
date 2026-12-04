@@ -54,12 +54,12 @@ export const ARENA = {
 
 // ---- the WEAPON TYPE of a match (the lobby's WEAPONS option) ------------------------------------------------------------
 // guns        the pistols (each with its ammo boxes), the mines, the armour and, new, MACHINE GUNS (one beside each armour)
-// explosives  grenade launchers (where the pistols are), EXPLOSIVES (where the mines are), ROCKET launchers (beside the armour), the armour
+// explosives  grenade launchers (where the pistols are), EXPLOSIVES (where the mines are), MISSILE launchers (beside the armour), the armour
 // random      every weapon spot (pistol, mine, beside the armour) gets a weapon at random from ALL six, the ammo boxes and the armour stay
 // fists       nothing at all: no weapons, no ammo, no armour
 export const WEAPON_TYPES = [
   { id: 'guns', label: 'GUNS', help: 'PISTOL, MACHINE GUN, MINES' },
-  { id: 'explosives', label: 'EXPLOSIVES', help: 'GRENADES, ROCKETS, EXPLOSIVES' },
+  { id: 'explosives', label: 'EXPLOSIVES', help: 'GRENADES, MISSILES, EXPLOSIVES' },
   { id: 'random', label: 'RANDOM', help: 'ANY WEAPON, ANYWHERE' },
   { id: 'fists', label: 'FISTS ONLY', help: 'NO WEAPONS, NO ARMOUR' },
 ];
@@ -73,7 +73,7 @@ export function seeded(seed = 1) {
 }
 
 // the pickups of a match: `plan` is the level's list ({ room, id: 'pistol' | 'ammo' | 'mine' | 'armour', x, y }). `beside(armourPickup)` finds a free
-// spot next to an armour ({ x, y } or null): the machine gun / rocket launcher lie there.
+// spot next to an armour ({ x, y } or null): the machine gun / missile launcher lie there.
 export function weaponPlan(plan, type, seed = 1, beside = () => null) {
   if (type === 'fists') return [];
   const base = plan.map((p) => ({ ...p }));

@@ -3,9 +3,9 @@
 // every enemy that can be hurt and touches the blast square is hurt (guards and dogs: killed outright), any number of them.
 // The player is not hurt by it. Placement, fuse and blast timing were measured from the footage Untitled_468 (old art).
 // Everything you may want to change is in EXPLOSIVE below.
-import { itemSprite } from './inventory.js?v=mx86y55h';
-import { MINE, newMid } from './mines.js?v=mx86y55h';
-import { carryMax } from './config.js?v=mx86y55h';
+import { itemSprite } from './inventory.js?v=mx8b1p39';
+import { MINE, newMid } from './mines.js?v=mx8b1p39';
+import { carryMax } from './config.js?v=mx8b1p39';
 
 export const EXPLOSIVE = {
   max: 1, // explosives that can be on a screen at once: one, and the next only once its blast picture is completely gone

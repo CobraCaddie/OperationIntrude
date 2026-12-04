@@ -5,7 +5,7 @@
 // the menus and the bottom box of the transceiver screen. The font (src/fontsheet.js) is shaded when HUD is NEW.
 // Panels are drawn once into a small canvas and reused (cache key = size + tint).
 // ---------------------------------------------------------------------------
-import { VERSION } from './versions.js?v=mx86y55h';
+import { VERSION } from './versions.js?v=mx8b1p39';
 
 export const hudNew = () => VERSION.hud === 'new';
 
